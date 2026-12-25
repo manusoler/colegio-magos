@@ -1,0 +1,13 @@
+<resources>
+    <style name="Juego" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <!-- Por referencia: la pantalla de inicio de Android 12 ignora un color literal y sale blanca. -->
+        <item name="android:windowBackground">@color/arranque</item>
+        <item name="android:navigationBarColor">#1D1445</item>
+        <item name="android:colorAccent">#FFCC28</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+    <color name="arranque">#1D1445</color>
+    <color name="fondo">#4A2FA8</color>
+</resources>
