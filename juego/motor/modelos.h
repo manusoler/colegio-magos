@@ -21,12 +21,13 @@ constexpr Color skins[skinCount] = {0xffd9b8, 0xffbf8c, 0xe39a63, 0xb8713f, 0x8a
 constexpr Color tones[toneCount] = {0x2b1c26, 0x5a3220, 0xa8602c, 0xf0bb45, 0xd9482b, 0xe9e4f2, 0x2f7de0, 0xe85aa8};
 constexpr const char* hairNames[hairCount] = {"Corto", "Rizos", "Melena", "Coleta", "Moños", "Puntas"};
 constexpr const char* extraNames[extraCount] = {"Nada", "Gafas", "Sombrero", "Las dos"};
-constexpr int capeCount = 7, hatCount = 5, broomCount = 5, wandCount = 3;
-constexpr Color capes[capeCount] = {0x2e2466, 0x7a2348, 0x1f5f6e, 0x3d6b2e, 0x8a5a1c, 0x3a3a48, 0xd8d2ee};
-constexpr const char* capeNames[capeCount] = {"Noche", "Granate", "Laguna", "Bosque", "Ámbar", "Carbón", "Luna"};
-constexpr const char* hatNames[hatCount] = {"De siempre", "Gorro de lana", "Corona de flores", "Birrete", "Corona de estrellas"};
-constexpr const char* broomNames[broomCount] = {"Escoba escolar", "Cometa roja", "Brisa azul", "Rama viva", "Estela dorada"};
-constexpr Color broomTones[broomCount] = {0xc98d53, 0xd9304c, 0x3fa7ee, 0x3f9f5c, 0xffc531};
+// Las siete primeras capas se ganan con cromos; el resto se compra en el carrito.
+constexpr int cardCapes = 7, capeCount = 10, hatCount = 8, broomCount = 7, wandCount = 3;
+constexpr Color capes[capeCount] = {0x2e2466, 0x7a2348, 0x1f5f6e, 0x3d6b2e, 0x8a5a1c, 0x3a3a48, 0xd8d2ee, 0xe0569a, 0x3fbf9a, 0xf0a020};
+constexpr const char* capeNames[capeCount] = {"Noche", "Granate", "Laguna", "Bosque", "Ámbar", "Carbón", "Luna", "Chicle", "Menta", "Sol"};
+constexpr const char* hatNames[hatCount] = {"De siempre", "Gorro de lana", "Corona de flores", "Birrete", "Corona de estrellas", "Orejas de gato", "Chistera", "Calabaza"};
+constexpr const char* broomNames[broomCount] = {"Escoba escolar", "Cometa roja", "Brisa azul", "Rama viva", "Estela dorada", "Regaliz", "Nube de azúcar"};
+constexpr Color broomTones[broomCount] = {0xc98d53, 0xd9304c, 0x3fa7ee, 0x3f9f5c, 0xffc531, 0x4a2038, 0xff9ad8};
 constexpr int petCount = 5;
 constexpr const char* petNames[petCount] = {"Sin mascota", "Bigotes", "Hipito", "Rana tenor", "Pelusín"};
 constexpr const char* wandNames[wandCount] = {"Pluma de fénix", "Polvo de estrella", "Escarcha de luna"};
@@ -39,6 +40,8 @@ struct Look {
     Color robe = 0x2e2466;
     int beard = 0;
     int cape = 0, hat = 0, broom = 0; // Ropa y escoba que se ganan con cromos.
+    float head = 1;                   // Tamaño de la cabeza y color de la piel tras una poción.
+    Color paint = 0;
 };
 struct Motion {
     float phase = 0, run = 0, time = 0;
@@ -65,6 +68,12 @@ void pet(Mesh& m, int kind, float time, float run);
 void ghost(Mesh& m, float time, bool talk);
 // Objetos de los encargos: tarta, sombrero, calcetín, semilla, huella y gato.
 void trinket(Mesh& m, int kind, int n, float time);
+// Sombreros del carrito, ingredientes, lechuza, género y cosas de los retos.
+void shopHat(Mesh& m, int hat);
+void ingredientModel(Mesh& m, int kind, float time);
+void owl(Mesh& m, float time, float flight, bool letter);
+void treat(Mesh& m, int kind, float time);
+void dareProp(Mesh& m, int dare);
 void star(Mesh& m, float r, Color c, Material mat = Oro);
 void card(Mesh& m, Color c, float size);
 

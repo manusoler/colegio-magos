@@ -249,6 +249,8 @@ void Game::simonDone() {
         return;
     }
     show(Page::Play);
+    if (!simon.frogs)
+        daily(TaskKind::Song);
     spawn(p + Y * 2, 50, 0x9dffb8, 4, .13f);
     if (simon.frogs) {
         sideStep(7, 0);
@@ -347,7 +349,10 @@ void Game::creatures(float dt) {
             const Item got = it;
             spawn(got.p + Y * .4f, 30, lilac, 4, .11f);
             items.erase(items.begin() + long(i));
-            sideStep(got.side, got.n);
+            if (got.side < 0)
+                dailyFound(got);
+            else
+                sideStep(got.side, got.n);
             break;
         }
     }

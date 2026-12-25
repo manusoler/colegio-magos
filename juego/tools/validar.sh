@@ -36,7 +36,7 @@ with zipfile.ZipFile(sys.argv[1]) as apk:
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/'libtorrealba.so'
             code=apk.read(lib)
-            for name in ('Directora Brezo','Profesor Candil','Dragón','Búho','Zorro','Ciervo','Capitana Rayo','Tablón de retos'):
+            for name in ('Directora Brezo','Profesor Candil','Dragón','Búho','Zorro','Ciervo','Capitana Rayo','Retos del castillo'):
                 assert name.encode() in code, (abi,name)
             path.write_bytes(code)
             elf=subprocess.check_output([sys.argv[2],'-l','-d','--dyn-syms',str(path)],text=True)

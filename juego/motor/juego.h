@@ -4,7 +4,7 @@
 #include "mundo.h"
 namespace magos {
 enum class Page { Home, Create, Name, Play, Quiz, Houses, Trace, Pause, Album, Options, Confirm,
-                  Wands, Brew, Dance, Simon, Jokes, Diary, Board, Wardrobe, Ending, Result };
+                  Wands, Brew, Dance, Simon, Jokes, Diary, Board, Letter, Wardrobe, Ending, Result };
 enum class Act {
     None,
     Continue,
@@ -52,7 +52,8 @@ enum class Act {
     Hat,
     Broom,
     Pet,
-    Page
+    Page,
+    Guide
 };
 enum class Sound : uint8_t { Click, Step, Jump, Land, Door, Talk, Spark, Good, Bad, Card, Fanfare, Bell, Light, Join, Boom, Note, Whistle, Bubble, Hiccup };
 // Mismo orden que en Colegio.java.
@@ -99,7 +100,7 @@ struct Recipe {
     int parts[3];
     int color;
 };
-constexpr const char* ingredientNames[] = {"Estrella", "Hoja", "Luna", "Seta", "Cristal", "Pluma"};
+inline constexpr auto& ingredientNames = brewShelfNames;
 constexpr Color brewTones[] = {0xff7a6b, 0xffb648, 0xffe15a, 0x7dffb0, 0x6fd8ff, 0xc79cff};
 constexpr const char* brewNames[] = {"rojo", "naranja", "amarillo", "verde", "azul", "violeta"};
 constexpr Recipe recipes[] = {{"Poción Luciérnaga", {0, 1, 2}, 2}, {"Poción Burbuja", {4, 3, 1}, 4}, {"Poción de Nube", {5, 2, 4}, 5}, {"Crecepelo exprés", {3, 5, 0}, 3}};
@@ -157,6 +158,26 @@ struct Dare {
     bool less;       // Gana quien tarda menos.
 };
 extern const Dare dares[Save::dareCount];
+// Pociones libres: nombre, lo que se nota y lo que dicen los demás.
+struct Potion {
+    const char *name, *text, *remark;
+};
+extern const Potion potions[Save::potionCount];
+// Tareas de la carta diaria. Los valores se guardan: las nuevas, al final.
+enum class TaskKind : uint8_t { Potion, Laugh, Talk, Jump, Medal, Rings, Goals, Hide, Places, Song, Dance, Feathers };
+struct Task {
+    const char* text;
+    int count;
+    Stage from;
+    int guide;
+};
+constexpr int taskKinds = 12, goodCount = 11;
+extern const Task tasks[taskKinds];
+struct Good {
+    Act what;
+    int id, price;
+};
+extern const Good goods[goodCount];
 struct Item {
     V3 p, home;
     float phase = 0, rest = 0;
@@ -298,6 +319,15 @@ struct Game {
     int guest = -1;                     // Casa cuya sala se visita.
     V3 petAt{};
     float petYaw = 0, petRun = 0;
+    // Día a día (dia.cpp).
+    int today = calendar();
+    bool fixedDay = false;      // Las pruebas eligen el día.
+    vector<int> carried, pot;   // Ingredientes en la mano y en el caldero viejo.
+    float potBoil = 0, potionLeft = 0, potionTime = 100, hiccup = 0;
+    int potion = 0;
+    uint32_t laughed = 0;       // Quién se ha reído ya con esta poción.
+    float owlDown = 0, coinTime = 0;
+    int coinGain = 0;
     // Resultado de un reto.
     string resultTitle, resultText;
     int resultMedal = 0;
@@ -317,7 +347,7 @@ struct Game {
     }
     bool dialog() const { return talkAt < talk.size(); }
     bool control() const { return page == Page::Play && !dialog() && !travel.on; }
-    bool active() const { return page != Page::Pause && page != Page::Options && page != Page::Album && page != Page::Confirm && page != Page::Diary && page != Page::Board &&
+    bool active() const { return page != Page::Pause && page != Page::Options && page != Page::Album && page != Page::Confirm && page != Page::Diary && page != Page::Board && page != Page::Letter &&
                page != Page::Wardrobe && page != Page::Ending && page != Page::Result; }
     bool torchLit(int i) const { return save.torches >> i & 1; }
 
@@ -361,6 +391,36 @@ struct Game {
     void dareDone(int i, float value);
     int stars() const;
     bool unlocked(Act what, int i) const;
+    // Día a día (dia.cpp).
+    static int calendar();
+    bool lead(Place place, Kind kind, int id, V3& where) const;
+    bool guideGoal(V3& where) const;
+    bool errand(V3& where) const; // Lo que señala la flecha lila: una señal o un encargo.
+    string guideText() const;
+    void guideTo(int g);
+    void coin(int n);
+    bool letterWaiting() const;
+    bool doing(TaskKind k) const;
+    int taskDone(int i) const;
+    void openLetter();
+    void daily(TaskKind k, int bit = -1);
+    void dailyItems();
+    void dailyFound(const Item& it);
+    static int mixIndex(int a, int b, int c);
+    static array<int, 3> mixParts(int index);
+    int potionsKnown() const;
+    void takePart(int i);
+    void usePot();
+    void drink(int which, int mix = -1);
+    void potionStep(float dt);
+    bool under(int which) const { return potionLeft > 0 && potion == which; }
+    int stock(int slot) const;
+    string goodName(int g) const;
+    bool sold(int g) const;
+    void buy(int slot);
+    bool gossip(int who);
+    void askDare(int i);
+    void dailyThings(float t, const std::function<void(V3, float, Color)>& glow, const std::function<void(V3, float)>& shadow);
     // Minijuegos (juegos.cpp).
     void openBrew(int recipe, bool dare = false);
     void brewStep(float dt);

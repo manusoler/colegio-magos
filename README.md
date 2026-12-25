@@ -9,6 +9,7 @@
   <a href="../../releases"><strong>Descargar el APK</strong></a> ·
   <a href="#el-curso">El curso</a> ·
   <a href="#cuatro-casas">Las casas</a> ·
+  <a href="#cada-día-algo-nuevo">Cada día</a> ·
   <a href="#fuera-de-clase">Fuera de clase</a> ·
   <a href="#cómo-se-juega">Cómo se juega</a> ·
   <a href="#compilar-el-juego">Compilar</a>
@@ -113,6 +114,37 @@ El Farol propone, pero **eliges tú**. Cada casa tiene su sala común, sus color
   </tr>
 </table>
 
+## Cada día, algo nuevo
+
+Nada de menús: se va al sitio y se hace. El humo, las lechuzas y los chismes de pasillo cuentan qué hay hoy.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="juego/guia/caldero.jpg" width="100%" alt="Un caldero viejo burbujea junto a una pared con tarros de ingredientes"><br>
+      <strong>20 pociones por descubrir</strong><br>
+      Coge tres ingredientes de la pared, échalos al caldero viejo y bebe. El efecto sale contigo por la puerta.
+    </td>
+    <td width="50%" valign="top">
+      <img src="juego/guia/efecto0.jpg" width="100%" alt="Una alumna con la cabeza enorme junto a la fuente"><br>
+      <strong>Efectos muy dignos</strong><br>
+      Cabeza de globo, voz de rana, una nube privada... Y quien se cruce contigo tendrá algo que decir.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="juego/guia/carta.jpg" width="100%" alt="Una carta en pergamino con los tres recados del día"><br>
+      <strong>La carta de la lechuza</strong><br>
+      Tres recados distintos cada día, a cambio de monedas del juego. Si un día no juegas, no pierdes nada.
+    </td>
+    <td valign="top">
+      <img src="juego/guia/carrito2.jpg" width="100%" alt="El carrito de toldo a rayas de Canela, con ropa y golosinas en el mostrador"><br>
+      <strong>El carrito de Canela</strong><br>
+      Cada día para en un sitio y trae cosas distintas. Solo acepta monedas ganadas jugando.
+    </td>
+  </tr>
+</table>
+
 ## Fuera de clase
 
 La historia espera. Mientras tanto, siempre hay alguien en un lío.
@@ -125,16 +157,16 @@ La historia espera. Mientras tanto, siempre hay alguien en un lío.
       Rescata a un gato astronauta, persigue calcetines rebeldes, quítale el hipo a un fantasma o enseña a bailar a una estatua.
     </td>
     <td width="50%" valign="top">
-      <img src="juego/guia/tablon.jpg" width="100%" alt="Tablón con los seis retos y sus medallas"><br>
+      <img src="juego/guia/tablon.jpg" width="100%" alt="Cartel con los seis retos, dónde se juegan y sus medallas"><br>
       <strong>6 retos con medallas</strong><br>
-      Vuela, tira, baila, dibuja, cocina y recuerda contra tu propia marca, en busca del bronce, la plata y el oro.
+      Cada uno se juega en su rincón del castillo: el cartel te marca el camino hasta el bronce, la plata y el oro.
     </td>
   </tr>
   <tr>
     <td valign="top">
       <img src="juego/guia/armario.jpg" width="100%" alt="El armario, con capa, sombrero, escoba y mascota para elegir"><br>
       <strong>Un armario que llenar</strong><br>
-      Capas, sombreros, escobas y mascotas que se ganan jugando. Nada se compra.
+      Capas, sombreros, escobas y mascotas que se ganan jugando. Sin compras con dinero real.
     </td>
     <td valign="top">
       <img src="juego/guia/album.jpg" width="100%" alt="Álbum de cromos y marcador de la Copa de las Casas"><br>

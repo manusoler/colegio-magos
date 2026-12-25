@@ -120,7 +120,7 @@ void person(Mesh& m, const Look& k, const Motion& a) {
     for (int i = 0; i < 4; i++)
         m.box({-.17f, 1.02f - i * .085f, -.285f - i * .014f}, {.13f, .087f, .06f}, i % 2 ? trim2 : trim);
     // Brazos.
-    const Color skin = skins[k.skin];
+    const Color skin = k.paint ? k.paint : skins[k.skin];
     for (float s : {-1.f, 1.f}) {
         const bool right = s > 0;
         const float cast = right ? smooth(a.cast) : 0, wave = right ? 0 : smooth(a.wave);
@@ -145,9 +145,10 @@ void person(Mesh& m, const Look& k, const Motion& a) {
         }
     }
     // Cabeza.
-    m.pose = body.moved({0, 1.56f, 0})
+    m.pose = body.moved({0, 1.56f + .4f * (k.head - 1), 0})
                  .yaw(.1f * stride + .11f * sinf(a.time * .9f) * (1 - a.run))
                  .pitch(a.talk ? .05f * sinf(a.time * 6) : 0);
+    m.pose = m.pose.scaled(k.head);
     const Pose head = m.pose;
     m.ball({0, 0, 0}, {.455f, .43f, .43f}, skin, 14, 9, Mate, .86f);
     for (float s : {-1.f, 1.f})
@@ -209,9 +210,149 @@ void person(Mesh& m, const Look& k, const Motion& a) {
         m.box({}, {.95f, .06f, .95f}, 0x2a2348);
         m.rod({0, .03f, 0}, {.4f, .03f, .4f}, .02f, .02f, gold, 4);
         m.rod({.4f, .03f, .4f}, {.42f, -.28f, .42f}, .03f, .05f, gold, 5);
-    } else if (k.extra & 2)
+    } else if (k.hat >= 5)
+        shopHat(m, k.hat);
+    else if (k.extra & 2)
         pointedHat(m, k.adult ? tint(robe, 1.15f) : tint(robe, 1.2f), k.house >= 0 ? trim : gold);
     m.pose = root;
+}
+void shopHat(Mesh& m, int hat) {
+    const Pose head = m.pose;
+    if (hat == 5)
+        for (float s : {-1.f, 1.f}) {
+            m.pose = head.moved({s * .27f, .33f, 0}).roll(-s * .3f);
+            m.rod({}, {0, .3f, 0}, .16f, .01f, 0x2b1c26, 6);
+            m.rod({0, .02f, -.07f}, {0, .22f, -.05f}, .09f, .01f, 0xff9ac8, 5);
+        }
+    else if (hat == 6) {
+        m.cylinder({0, .27f, .02f}, .62f, .06f, 0x3a2a6a, 16);
+        m.rod({0, .28f, .02f}, {0, .85f, .02f}, .38f, .43f, 0x3a2a6a, 14);
+        m.rod({0, .3f, .02f}, {0, .42f, .02f}, .4f, .41f, gold, 14);
+    } else {
+        for (int i = 0; i < 7; i++)
+            m.ball(at(fwd(i * TAU / 7) * .22f, .38f), {.27f, .28f, .27f}, i % 2 ? 0xff8a1c : 0xf27410, 8, 5);
+        m.rod({0, .58f, 0}, {.05f, .8f, 0}, .06f, .04f, 0x3f9a58, 6);
+        for (float s : {-1.f, 1.f})
+            m.tri({s * .08f, .36f, -.5f}, {s * .25f, .36f, -.47f}, {s * .16f, .52f, -.47f}, 0x5a2408);
+    }
+    m.pose = head;
+}
+void ingredientModel(Mesh& m, int kind, float t) {
+    const Pose keep = m.pose;
+    if (kind == 0)
+        star(m, .26f, gold, Luz);
+    else if (kind == 1) {
+        m.ball({0, 0, 0}, {.12f, .24f, .05f}, 0x5fd06a, 8, 5);
+        m.rod({0, -.34f, 0}, {0, .2f, .04f}, .02f, .015f, 0x3f9a58, 4);
+    } else if (kind == 2)
+        for (int i = 0; i < 9; i++) {
+            const float a = PI * (i / 8.f) - PI * .5f;
+            m.ball({-cosf(a) * .2f, sinf(a) * .2f, 0}, V3{1, 1, 1} * (.03f + .065f * cosf(a)), 0xe8ecff, 7, 5, Luz);
+        }
+    else if (kind == 3)
+        mushroom(m, {0, -.2f, 0}, .42f, 0xff5f6d);
+    else if (kind == 4)
+        crystal(m, {0, -.22f, 0}, .46f, 0x7fdcff);
+    else {
+        m.pose = keep.roll(.4f + .1f * sinf(t * 3));
+        m.ball({}, {.07f, .28f, .02f}, 0xc79cff, 8, 6);
+        m.rod({0, -.36f, 0}, {0, .24f, .02f}, .014f, .01f, white, 4);
+    }
+    m.pose = keep;
+}
+void owl(Mesh& m, float t, float flight, bool letter) {
+    const Pose keep = m.pose;
+    m.ball({0, .38f, 0}, {.27f, .36f, .25f}, 0x9a7458, 10, 7, Mate, .85f);
+    m.ball({0, .34f, -.1f}, {.19f, .27f, .18f}, 0xf0dcc0, 8, 6);
+    m.ball({0, .78f, -.02f}, {.27f, .23f, .23f}, 0xb08a68, 10, 7);
+    const float blink = fmodf(t, 3.9f) < .14f ? .1f : 1;
+    for (float s : {-1.f, 1.f}) {
+        m.ball({s * .11f, .8f, -.19f}, {.11f, .11f, .05f}, cream, 9, 5);
+        m.ball({s * .11f, .8f, -.235f}, {.05f, .065f * blink, .03f}, 0x241a3a, 7, 5);
+        m.rod({s * .15f, .93f, 0}, {s * .24f, 1.12f, 0}, .06f, .01f, 0x9a7458, 5);
+        // Alas plegadas en la percha y batiendo en el aire.
+        m.pose = keep.moved({s * .22f, .55f, .02f}).roll(s * flight * (1.35f + .6f * sinf(t * 9)));
+        m.ball({s * .05f, -.2f, .03f}, {.07f, .33f, .19f}, 0x7a5a48, 8, 5);
+        m.pose = keep;
+        m.rod({s * .09f, .08f, 0}, {s * .09f, 0, -.05f}, .035f, .045f, 0xffb040, 5);
+    }
+    m.rod({0, .75f, -.24f}, {0, .67f, -.31f}, .04f, .005f, 0xffb040, 5);
+    if (letter) {
+        m.box({0, .6f, -.36f}, {.36f, .24f, .025f}, cream);
+        m.ball({0, .6f, -.38f}, {.05f, .05f, .02f}, 0xd9304c, 7, 4);
+    }
+    m.pose = keep;
+}
+void treat(Mesh& m, int kind, float t) {
+    if (kind == 0) {
+        m.ball({0, .3f, 0}, {.17f, .17f, .17f}, 0xff7ab8, 9, 6, Pintura);
+        for (float s : {-1.f, 1.f})
+            m.rod({s * .15f, .3f, 0}, {s * .34f, .3f + .02f * sinf(t * 4), 0}, .03f, .13f, 0x9dffb8, 6);
+    } else if (kind == 1) {
+        m.rod({0, 0, 0}, {0, .3f, 0}, .02f, .02f, wood, 5);
+        m.rod({0, .28f, 0}, {0, .62f, 0}, .1f, .1f, 0xd9304c, 8, Pintura);
+        m.rod({0, .62f, 0}, {0, .8f, 0}, .13f, 0, gold, 8);
+    } else {
+        m.rod({-.24f, .24f, 0}, {.24f, .24f, 0}, .1f, .1f, cream, 9);
+        m.rod({-.04f, .24f, 0}, {.04f, .24f, 0}, .115f, .115f, 0xd9304c, 9);
+    }
+}
+void dareProp(Mesh& m, int dare) {
+    const Pose keep = m.pose;
+    if (dare != 4) {
+        m.cylinder({0, .08f, 0}, .55f, .16f, deepStone, 10);
+        m.cylinder({0, .19f, 0}, .46f, .06f, gold, 10, Oro);
+    }
+    if (dare == 0) {
+        m.rod({0, .2f, 0}, {0, 1, 0}, .07f, .06f, 0x584a8c, 7);
+        V3 prev{};
+        for (int k = 0; k <= 16; k++) {
+            const V3 q{.5f * cosf(k * TAU / 16), 1.5f + .5f * sinf(k * TAU / 16), 0};
+            if (k)
+                m.rod(prev, q, .07f, .07f, gold, 6, Oro, false);
+            prev = q;
+        }
+    } else if (dare == 1) {
+        m.rod({0, .2f, 0}, {0, .8f, 0}, .34f, .5f, wood, 10, Madera);
+        for (int i = 0; i < 4; i++)
+            m.ball(at(fwd(i * TAU / 4) * .22f, .9f), {.22f, .22f, .22f}, i % 2 ? 0xff8a3a : 0xffb060, 9, 6, Pintura);
+        m.ball({0, 1.14f, 0}, {.22f, .22f, .22f}, 0xff8a3a, 9, 6, Pintura);
+    } else if (dare == 2) {
+        // Gramola con la bocina abierta.
+        m.box({0, .6f, 0}, {.8f, .76f, .7f}, wood, Madera);
+        m.cylinder({0, 1.01f, 0}, .32f, .04f, 0x2b1c26, 14);
+        m.cylinder({0, 1.04f, 0}, .1f, .02f, 0xd9304c, 10);
+        m.rod({.25f, 1, .2f}, {.2f, 1.5f, .1f}, .05f, .07f, gold, 7, Oro);
+        m.rod({.2f, 1.5f, .1f}, {-.12f, 1.95f, -.45f}, .08f, .48f, gold, 12, Oro, false);
+    } else if (dare == 3) {
+        // Reloj de arena.
+        for (float y : {.3f, 1.5f})
+            m.cylinder({0, y, 0}, .42f, .1f, wood, 12, Madera);
+        m.rod({0, .35f, 0}, {0, .9f, 0}, .32f, .05f, 0xbfe6ff, 10, Pintura);
+        m.rod({0, .9f, 0}, {0, 1.45f, 0}, .05f, .32f, 0xbfe6ff, 10, Pintura);
+        m.rod({0, .36f, 0}, {0, .62f, 0}, .27f, .02f, gold, 9, Luz);
+        for (int i = 0; i < 3; i++)
+            m.rod(at(fwd(i * TAU / 3) * .37f, .3f), at(fwd(i * TAU / 3) * .37f, 1.5f), .04f, .04f, gold, 5, Oro);
+    } else if (dare == 4) {
+        cauldron(m, {0, 0, 0}, .55f, 0xffb648);
+        m.pose = keep.moved({0, 1.75f, 0});
+        m.rod({0, 0, -.06f}, {0, 0, .06f}, .3f, .3f, cream, 14);
+        m.rod({0, 0, .07f}, {0, .2f, .07f}, .02f, .02f, 0x241a3a, 4);
+        m.rod({0, 0, .07f}, {.13f, -.05f, .07f}, .02f, .02f, 0xd9304c, 4);
+        m.pose = keep;
+        m.rod({0, .9f, -.3f}, {0, 1.5f, 0}, .03f, .03f, gold, 5, Oro);
+    } else {
+        // Atril con partitura.
+        m.rod({0, .2f, 0}, {0, 1.1f, 0}, .05f, .05f, gold, 6, Oro);
+        m.pose = keep.moved({0, 1.35f, 0}).pitch(-.35f);
+        m.box({0, 0, 0}, {.95f, .65f, .05f}, wood, Madera);
+        m.box({0, 0, .035f}, {.84f, .55f, .02f}, cream);
+        for (int i = 0; i < 4; i++) {
+            m.box({0, -.18f + i * .12f, .05f}, {.72f, .012f, .01f}, 0x7a6a8a);
+            m.ball({-.27f + i * .18f, -.12f + .09f * ((i * 2) % 3), .055f}, {.05f, .04f, .01f}, 0x241a3a, 6, 4);
+        }
+    }
+    m.pose = keep;
 }
 void broomstick(Mesh& m, Color c) {
     m.rod({0, 0, -1.25f}, {0, .02f, .55f}, .05f, .06f, 0x9c6240, 7, Madera);

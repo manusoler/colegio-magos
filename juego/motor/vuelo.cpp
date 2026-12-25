@@ -166,6 +166,7 @@ void Game::sportStep(float dt) {
             return;
         spawn(r.p, 40, gold, 7, .14f);
         sound(Sound::Note, 1.2f, 67 + f.ring);
+        daily(TaskKind::Rings);
         if (++f.ring < int(f.rings.size()))
             return;
         const float clock = f.clock;
@@ -335,8 +336,10 @@ void Game::matchStep(float dt) {
                     spawn(at_, 70, houses[std::max(0, f.crew[f.shooter].look.house)].light, 8, .2f);
                     announce(team == 0 ? "¡Gol!" : "Gol del rival", f.shooter == 0 ? "¡Y es tuyo!" : "", team == 0 ? gold : 0xffb0b0, 2);
                     sound(team == 0 ? Sound::Good : Sound::Bad);
-                    if (f.shooter == 0)
+                    if (f.shooter == 0) {
                         save.goals++;
+                        daily(TaskKind::Goals);
+                    }
                     if (match && keeper >= 0)
                         give(keeper);
                 } else {

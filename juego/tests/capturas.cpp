@@ -315,6 +315,56 @@ int main(int argc, char** argv) {
     g->save.medals = {3, 2, 1, 0, 0, 1};
     g->show(Page::Board);
     shot("tablon");
+    // ---- El día a día ----
+    g->fixedDay = true;
+    g->today = 20812;
+    g->save.coins = 84;
+    g->save.taken = g->save.sided = 0;
+    g->save.follow = -1;
+    g->save.pet = 0;
+    g->save.who.look.hat = g->save.who.look.cape = 0;
+    stage(Stage::End, Place::Courtyard, {-10, 0, 20}, 1.25f, .02f);
+    settle(*g, 3);
+    g->noticeTime = 0;
+    shot("lechuza");
+    g->save.stage = Stage::End;
+    g->openLetter();
+    g->save.paid = 1;
+    shot("carta");
+    g->show(Page::Play);
+    stage(Stage::Bell, Place::Courtyard, cartPlace(20812) + V3{-3.2f, 0, 4.4f}, .55f, .12f);
+    shot("carrito");
+    stage(Stage::Bell, Place::Courtyard, cartPlace(20812) + V3{.9f, 0, 1.9f}, -.75f, .3f);
+    shot("carrito2");
+    stage(Stage::End, Place::Dungeon, {2.2f, 0, 2.2f}, 2.35f, .3f);
+    g->carried = {0, 2, 3};
+    settle(*g, .3f);
+    shot("caldero");
+    g->carried.clear();
+    g->pot = {3, 3, 5};
+    settle(*g, .3f);
+    shot("caldero2");
+    g->pot.clear();
+    for (int i = 0; i < Save::potionCount; i++) {
+        stage(Stage::End, Place::Courtyard, {3, 0, 20}, 0, .12f);
+        g->yaw = 2.6f;
+        g->drink(i);
+        g->announce(potions[i].name, potions[i].text, gold, 9);
+        settle(*g, 1.4f);
+        shot(("efecto" + std::to_string(i)).c_str());
+    }
+    g->potionLeft = 0;
+    for (int i = 0; i < dareSpots; i++) {
+        const auto& d = darePlaces[i];
+        stage(Stage::End, d.place, d.p + at(fwd(i < 2 ? -PI * .5f : i == 3 ? PI * .5f : PI) * 1.7f), i < 2 ? PI * .5f : i == 3 ? -PI * .5f : 0, .15f);
+        shot(("reto" + std::to_string(i)).c_str());
+    }
+    for (int i = 0; i < Save::potionCount; i++)
+        g->save.mix[size_t(i)] = i % 4 == 3 ? 0 : uint8_t(i * 2 + 1);
+    g->show(Page::Pause);
+    g->perform(Act::Diary, 0);
+    g->perform(Act::Page, chapterCount + 1);
+    shot("recetario");
     g->resultTitle = dares[0].title;
     g->resultText = "Has tardado 66.2 segundos";
     g->resultMedal = 3;

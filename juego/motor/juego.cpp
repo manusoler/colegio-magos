@@ -43,8 +43,13 @@ void Game::show(Page next) {
     }
 }
 void Game::enter(Place place, V3 to, float angle) {
+    if (!fixedDay)
+        today = calendar();
     world.create(place, moment());
     reload = true;
+    owlDown = 0;
+    if (save.started && page == Page::Play)
+        daily(TaskKind::Places, int(place));
     ride = Ride::None;
     flight = {};
     vel = {};
@@ -222,6 +227,7 @@ bool Game::back() {
         case Page::Confirm:
         case Page::Diary:
         case Page::Board:
+        case Page::Letter:
         case Page::Wardrobe:
             show(parent);
             break;
@@ -393,7 +399,8 @@ void Game::perform(Act a, int arg) {
             if (ride != Ride::None)
                 break;
             if (control() && grounded) {
-                vy = 6.6f;
+                vy = under(7) ? 8 : 6.6f;
+                daily(TaskKind::Jump);
                 grounded = false;
                 sound(Sound::Jump);
             }
@@ -534,6 +541,10 @@ void Game::perform(Act a, int arg) {
         case Act::Follow:
             save.follow = save.follow == arg ? -1 : arg;
             dirty = true;
+            break;
+        case Act::Guide:
+            show(Page::Play);
+            guideTo(arg);
             break;
         case Act::Dare:
             startDare(arg);
@@ -724,7 +735,7 @@ void Game::walkStep(float dt) {
     const V ahead = power > .01f ? (fwd(camYaw).right() * v.x - fwd(camYaw) * v.z).unit() : fwd(yaw);
     const V3 before = p;
     if (sitting <= 0) {
-        p += at(ahead * (6.1f * run * dt));
+        p += at(ahead * (6.1f * (under(8) ? 1.55f : 1) * run * dt));
         world.separate(p, bodyRadius);
     }
     // Suelo: se baja pegado a rampas y escalones; desde más alto, se cae.
@@ -835,7 +846,7 @@ void Game::findTarget() {
         return;
     // Lo que pide la misión tiene preferencia; después, el encargo señalado.
     V3 mission, errand;
-    const bool one = goal(mission), two = sideGoal(save.follow, errand);
+    const bool one = goal(mission), two = this->errand(errand);
     float best = 1e9f;
     for (int i = 0; i < int(world.spots.size()); i++) {
         const auto& s = world.spots[i];
@@ -872,10 +883,12 @@ void Game::collect() {
         earn(2, "");
         announce("Cromo: " + string(cardName(i)), std::to_string(__builtin_popcountll(save.cards)) + " de " + std::to_string(cardCount), lilac, 3.6f);
         const int all = __builtin_popcountll(save.cards);
-        if (all % 5 == 0 && all / 5 < capeCount)
+        if (all % 5 == 0 && all / 5 < cardCapes)
             announce("¡Capa nueva: " + string(capeNames[all / 5]) + "!", "Pruébatela en el armario de tu sala común", gold, 5);
         else if (all == cardCount)
             announce("¡Los cuarenta cromos!", "Ni la directora Brezo lo ha conseguido", gold, 7);
+        if (save.guide == 9)
+            save.guide = -1;
         remember();
     }
 }
@@ -938,6 +951,17 @@ void Game::step(float dt) {
         return;
     creatures(dt);
     dye = std::max(0.f, dye - dt);
+    coinTime = std::max(0.f, coinTime - dt);
+    potionStep(dt);
+    if (world.place == Place::Courtyard && letterWaiting() && page == Page::Play && !travel.on) {
+        // Con la carta sin abrir, baja a la percha cuando te acercas.
+        const float old = owlDown;
+        owlDown = std::clamp(owlDown + (ride == Ride::None && (p - perch).flat().len() < 24 ? dt * .45f : -dt * .3f), 0.f, 1.f);
+        if (old < 1 && owlDown >= 1) {
+            sound(Sound::Note, .8f, 62);
+            announce("Correo para ti", "La lechuza espera en su percha, junto a la fuente", 0xffe1a0, 3.5f);
+        }
+    }
     if (page == Page::Play && !dialog() && !travel.on) {
         if (save.stage == Stage::Bell && bell > 0 && (bell -= dt) <= 0) {
             bell = 0;

@@ -176,6 +176,25 @@ void World::dungeon() {
         m.pose = {};
         post(p.flat() + V{0, 1}, .4f, 0, 1.7f);
     }
+    // Rincón de las pociones libres: un caldero viejo y seis tarros en la pared del sur.
+    m.pose = Pose{{4.4f, 0, 6.7f}}.yaw(PI);
+    m.box({0, 1.02f, .1f}, {7.6f, .1f, .8f}, wood, Madera);
+    m.box({0, .5f, .1f}, {7.4f, 1, .6f}, darkWood, Madera);
+    m.label({0, 2.85f, -.27f}, "SÍRVETE Y MEZCLA", .34f, 5, 0xffe9a8);
+    for (int i = 0; i < 6; i++) {
+        const float x = 3.1f - i * 1.24f;
+        jar(m, {x, 1.07f, .05f}, .78f, brewShelf[i]);
+        const Pose keep = m.pose;
+        m.pose = keep.moved({x, 2.2f, -.05f}).scaled(.8f);
+        ingredientModel(m, i, 0);
+        m.pose = keep;
+        m.label({x, .7f, .42f}, brewShelfNames[i], .22f, 1.1f, cream);
+        spots.push_back({Kind::Shelf, {4.4f - x, 0, 5.8f}, 0, 1.25f, i});
+    }
+    m.pose = {};
+    wall({.6f, 6.2f}, {8.2f, 7}, 0, 1.5f, false);
+    post(oldPot.flat(), .95f, 0, 1.4f);
+    spots.push_back({Kind::Cauldron, oldPot, 0, 2, 0});
     for (int i = 0; i < 7; i++) {
         const V3 p{-8.4f + i * 2.6f, 5.2f, 6.6f};
         m.rod(p, p - Y * rnd.range(.6f, 1.3f), .03f, .16f, i % 2 ? 0x4f9a68 : 0xa86bb8, 5);

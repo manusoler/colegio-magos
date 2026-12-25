@@ -29,6 +29,8 @@ Look lookOf(int who) {
             return {4, 0, 5, 3, -1, true, 0x5a3fa8, 1};
         case Portrait:
             return {0, 4, 0, 0, -1, true, 0x7a2348, 0};
+        case Canela:
+            return {2, 3, 3, 0, -1, true, 0x8f3f6a, 0};
         default:
             return {};
     }
@@ -302,7 +304,14 @@ void Game::startCourse() {
     save.sideBits = {};
     save.medals = {};
     save.wand = save.help = save.goals = save.wins = save.race = save.pet = 0;
-    save.follow = guest = -1;
+    save.follow = guest = save.guide = -1;
+    save.coins = 0;
+    save.day = save.paid = save.bought = 0;
+    save.did = {};
+    save.mix = {};
+    potionLeft = 0;
+    carried.clear();
+    pot.clear();
     save.light = wandLight = false;
     save.who.look.house = -1;
     save.who.look.cape = save.who.look.hat = save.who.look.broom = 0;
@@ -672,6 +681,7 @@ void Game::chat(int who) {
             n.wave = 1.6f;
         }
     // Primero la historia, después los encargos y, si no hay nada, conversación.
+    daily(TaskKind::Talk, who);
     if (story(who) || sideTalk(who))
         return;
     smallTalk(who);

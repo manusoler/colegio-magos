@@ -222,6 +222,17 @@ class Paint {
         navigation(px, y, wrap(d.dir() - g.camYaw), 17, gold);
         bold(px + 38, y, far, 24, white, 100, 0);
     }
+    void purse(float right, float y) {
+        const string n = std::to_string(g.save.coins);
+        const float w = 72 + width(n.c_str(), 28);
+        round(right - w * .5f, y, w, 46, 22, panelLow, 215);
+        disk(right - w + 27, y, 16, 0xff9f2e);
+        disk(right - w + 27, y, 13, 0xffd45a);
+        star2(right - w + 27, y, 8, 0xb5651f);
+        label(right - 14, y, n, 28, white, 120, 1);
+        if (g.coinTime > 0 && g.coinGain)
+            bold(right - w - 14, y, (g.coinGain > 0 ? "+" : "") + std::to_string(g.coinGain), 28, gold, 120, 1, int(255 * sat(g.coinTime)));
+    }
     void houseBadge() {
         const int h = g.save.who.look.house;
         const float x = s.R - 128;
@@ -232,6 +243,8 @@ class Paint {
         round(x - w * .5f, s.T + 52, w, 52, 24, panelLow, 210);
         crest(x - w + 30, s.T + 52, 25, h);
         label(x - 16, s.T + 52, n, 30, white, 120, 1);
+        if (g.coinTime > 0 || (g.target >= 0 && g.target < int(g.world.spots.size()) && g.world.spots[size_t(g.target)].kind == Kind::Cart))
+            purse(s.R - 128, s.T + (g.gainTime > 0 ? 150 : 108));
         if (g.gainTime > 0)
             bold(x - w * .5f, s.T + 100 - 10 * sat(3 - g.gainTime), "+" + std::to_string(g.gained), 32, gold, 200, .5f,
                  int(255 * sat(g.gainTime)));
@@ -294,13 +307,32 @@ class Paint {
         if (g.target >= 0 && g.target < int(g.world.spots.size())) {
             const auto& t = g.world.spots[g.target];
             const char* verbs[] = {"Hablar", "Entrar", g.save.light ? "Encender" : "Mirar", "Sentarte", "Hablar", "Mirar", "Dormir", "Vestirte", "Mirar",
-                                   "Atrapar", "Leer", g.past(Stage::Lift) ? "Levitar" : "Mirar", "Abrir", "Dar comida", "Cantar", "Mirar", "Ver retos"};
-            static_assert(sizeof(verbs) / sizeof(*verbs) == size_t(Kind::Board) + 1, "Un verbo por cada cosa");
+                                   "Atrapar", "Leer", g.past(Stage::Lift) ? "Levitar" : "Mirar", "Abrir", "Dar comida", "Cantar", "Mirar", "Mirar", "¡Jugar!", "Mirar", "Coger", "Comprar", "Leer"};
+            static_assert(sizeof(verbs) / sizeof(*verbs) == size_t(Kind::Mail) + 1, "Un verbo por cada cosa");
             const char* verb = verbs[int(t.kind)];
             if (t.kind == Kind::Door && (t.id == int(Place::Courtyard) || (g.world.inside && g.world.place != Place::Lobby && g.world.place != Place::Hall)))
                 verb = "Salir";
             if (t.kind == Kind::Seat && !(g.save.stage == Stage::Banquet && t.id == g.save.who.look.house))
                 verb = "Mirar";
+            string what;
+            if (t.kind == Kind::Dare) {
+                constexpr const char* plays[] = {"¡Volar!", "¡Tirar!", "¡Bailar!", "¡Dibujar!", "¡Cocinar!", "¡Cantar!"};
+                verb = plays[t.id];
+                what = g.since(dares[t.id].from) ? dares[t.id].title : "";
+            } else if (t.kind == Kind::Cauldron)
+                verb = !g.carried.empty() ? "Echar" : g.pot.size() >= 3 ? "¡Beber!" : "Mirar";
+            else if (t.kind == Kind::Shelf)
+                what = ingredientNames[t.id];
+            else if (t.kind == Kind::Cart) {
+                const int k = g.stock(t.id);
+                verb = g.sold(k) ? "Ya es tuyo" : "Comprar";
+                what = g.goodName(k) + (g.sold(k) ? "" : ": " + std::to_string(goods[k].price) + " monedas");
+            }
+            if (!what.empty()) {
+                const float ww = std::min(430.f, width(what.c_str(), 27) + 44), wx = s.R - 38 - ww * .5f;
+                round(wx, s.B - 300, ww, 46, 22, panelLow, 225);
+                label(wx, s.B - 300, what, 27, gold, ww - 30);
+            }
             const float x = s.R - 172, y = s.B - 222 + 3 * sinf(g.time * 4), w = 268;
             const bool lit = hot(Act::Use, x, y, w, 96);
             if (lit)
@@ -327,10 +359,13 @@ class Paint {
             y += 40;
         }
         const int i = g.save.follow;
-        if (i < 0 || !g.sideOpen(i))
+        const bool sign = g.save.guide >= 0;
+        if (!sign && (i < 0 || !g.sideOpen(i)))
             return;
-        string what = sides[i].title;
-        if (g.sideReady(i))
+        string what = sign ? g.guideText() : sides[i].title;
+        if (sign)
+            ;
+        else if (g.sideReady(i))
             what += string(". Te espera: ") + whoNames[sides[i].giver];
         else if (sides[i].count > 1)
             what += ": " + std::to_string(__builtin_popcount(g.save.sideBits[size_t(i)])) + " de " + std::to_string(sides[i].count);
@@ -339,7 +374,7 @@ class Paint {
         star2(x - w * .5f + 26, y, 12, 0xd9a6ff);
         label(x - w * .5f + 46, y, what, 24, white, w - 60, 0);
         V3 to;
-        if (!g.sideGoal(i, to))
+        if (!g.errand(to))
             return;
         const V d = (to - g.p).flat();
         const string far = std::to_string(int(d.len())) + " m";
@@ -615,6 +650,9 @@ void Game::interface() {
             break;
         case Page::Board:
             d.board();
+            break;
+        case Page::Letter:
+            d.parchment();
             break;
         case Page::Wardrobe:
             d.wardrobe();

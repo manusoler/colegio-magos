@@ -43,15 +43,21 @@ int Game::stars() const {
 bool Game::unlocked(Act what, int i) const {
     const int cards = __builtin_popcountll(save.cards);
     auto side = [&](int n) { return bool(save.sided >> n & 1); };
+    auto ownsGood = [&](Act a, int id) {
+        for (int g = 0; g < goodCount; g++)
+            if (goods[g].what == a && goods[g].id == id)
+                return sold(g);
+        return false;
+    };
     if (i == 0)
         return true;
     switch (what) {
         case Act::Cape:
-            return cards >= i * 5;
+            return i < cardCapes ? cards >= i * 5 : ownsGood(Act::Cape, i);
         case Act::Hat:
-            return i == 1 ? side(4) : i == 2 ? side(9) : i == 3 ? side(2) : side(11);
+            return i >= 5 ? ownsGood(Act::Hat, i) : i == 1 ? side(4) : i == 2 ? side(9) : i == 3 ? side(2) : side(11);
         case Act::Broom:
-            return past(Stage::Broom) && (i == 1 ? past(Stage::Match1) : i == 2 ? cards >= 20 : i == 3 ? side(5) : save.medals[0] == 3 || past(Stage::Match3));
+            return past(Stage::Broom) && (i >= 5 ? ownsGood(Act::Broom, i) : i == 1 ? past(Stage::Match1) : i == 2 ? cards >= 20 : i == 3 ? side(5) : save.medals[0] == 3 || past(Stage::Match3));
         case Act::Pet:
             return i == 1 ? side(0) : i == 2 ? side(6) : i == 3 ? side(7) : side(10);
         default:
@@ -68,6 +74,7 @@ bool Game::sideReady(int i) const {
 }
 void Game::sideItems() {
     items.clear();
+    dailyItems();
     int n = 0, last = -1;
     for (const auto& q : places) {
         n = q.side == last ? n + 1 : 0;
@@ -106,6 +113,7 @@ void Game::sideWon(int i) {
     if (save.follow == i)
         save.follow = -1;
     earn(sides[i].points, "");
+    coin(10);
     announce("Encargo cumplido: " + string(sides[i].title), sides[i].prize, gold, 5);
     sound(Sound::Fanfare);
     spawn(p + Y * 2, 60, lilac, 5, .13f);
@@ -303,7 +311,7 @@ bool Game::sideTalk(int who) {
 }
 void Game::startDare(int i) {
     const auto at = [&](Place to, V3 where, float angle) {
-        if (world.place != to || (p - where).len() > 6)
+        if (world.place != to || (p - where).len() > 25)
             enter(to, where, angle);
         show(Page::Play);
     };
@@ -338,9 +346,16 @@ void Game::dareDone(int i, float value) {
         if (d.less ? value <= d.marks[k] : value >= d.marks[k])
             medal = k + 1;
     const int before = save.medals[i];
+    if (medal)
+        daily(TaskKind::Medal);
+    if (i == 2)
+        daily(TaskKind::Dance);
+    if (i == 5)
+        daily(TaskKind::Song);
     if (medal > before) {
         save.medals[i] = uint8_t(medal);
         earn((medal - before) * 5, "");
+        coin((medal - before) * 5);
         sound(Sound::Fanfare);
     } else
         sound(medal ? Sound::Good : Sound::Bad);

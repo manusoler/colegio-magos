@@ -41,6 +41,46 @@ void Game::draw(float t) {
         mine.tone = int(t * 1.4f) % toneCount;
         mine.hair = 1;
     }
+    // Lo que ha hecho la última poción, creciendo y encogiendo sin saltos.
+    const float brewed = potionLeft > 0 && !making ? smooth(sat(std::min(potionLeft, potionTime - potionLeft) * 1.6f)) : 0;
+    if (brewed > 0) {
+        if (potion == 0)
+            mine.head = 1 + 1.05f * brewed;
+        if (potion == 1)
+            mine.head = 1 - .58f * brewed;
+        if (potion == 11)
+            mine.paint = blend(skins[mine.skin], 0x3f6fe8, brewed);
+        if (potion == 2)
+            mine.paint = blend(skins[mine.skin], 0x6fd06a, brewed);
+        if (potion == 17) {
+            mine.tone = int(t * 5) % toneCount;
+            mine.hair = int(t * 1.2f) % hairCount;
+        }
+    }
+    auto body = [&](const Motion& a) {
+        const Pose keep = m.pose;
+        if (brewed > 0) {
+            const float size = potion == 5 ? 1 - .55f * brewed : potion == 6 ? 1 + .6f * brewed : 1;
+            m.pose = m.pose.scaled(size);
+            if (potion == 3)
+                m.pose = m.pose.moved(Y * (brewed * (.75f + .14f * sinf(t * 2))));
+            if (potion == 16)
+                m.pose = m.pose.moved(Y * (2.05f * brewed)).roll(PI * brewed);
+            if (potion >= 12 && potion <= 15 && brewed > .5f) {
+                m.pose = m.pose.scaled(potion == 13 ? .42f : potion == 14 ? 1.8f : potion == 15 ? 2 : 1);
+                if (potion == 12)
+                    ghost(m, t, a.talk);
+                else if (potion == 13)
+                    golem(m, t, 1);
+                else
+                    pet(m, potion == 14 ? 1 : 3, t, std::max(a.run, a.air));
+                m.pose = keep;
+                return;
+            }
+        }
+        person(m, mine, a);
+        m.pose = keep;
+    };
     // Quien juega.
     if (!home && (making || camDist > 1.1f)) {
         Motion a;
@@ -85,8 +125,13 @@ void Game::draw(float t) {
             glow(p + V3{sinf(yaw) * 2.95f, 2, -cosf(yaw) * 2.95f}, 2.2f, flame);
             m.pose = Pose{p}.yaw(yaw).moved({0, -.02f, .95f});
         }
-        person(m, mine, a);
+        body(a);
         m.pose = {};
+        if (brewed > 0 && potion == 4)
+            glow(p + Y * 1.1f, (2.6f + .25f * sinf(t * 4)) * brewed, 0xffd060);
+        if (brewed > 0 && potion == 19)
+            for (int i = 0; i < 5; i++)
+                m.ball(p + V3{.42f * sinf(i * 1.257f + t * .3f), 2.75f + .06f * sinf(t * 2 + i), .3f * cosf(i * 1.257f)}, V3{.42f, .27f, .36f} * brewed, i % 2 ? 0xaab4d8 : 0xc4cce8, 8, 5);
         if (ride != Ride::Boat)
             shadow(ride == Ride::Broom ? at(p.flat(), p.y) : p, ride == Ride::Broom ? 1.1f : .72f);
         if (save.pet && !making && ride != Ride::Boat) {
@@ -298,10 +343,25 @@ void Game::things(float t, const std::function<void(V3, float, Color)>& glow, co
         }
         const float lift = it.hop || it.kind == 4 ? 0 : .12f * sinf(t * 2 + it.phase);
         m.pose = Pose{it.p + Y * lift}.yaw(it.kind == 4 ? 0 : t * (it.kind == 5 ? .4f : 1.2f) + it.n);
-        trinket(m, it.kind, it.n, t + it.n);
+        if (it.kind == 6) {
+            m.pose = m.pose.scaled(1.4f);
+            ingredientModel(m, 5, t + it.n);
+        } else if (it.kind == 7) {
+            // Tito, agachado y convencido de que no se le ve.
+            m.pose = Pose{it.p}.yaw((p - it.p).flat().dir()).scaled(.72f);
+            Motion a;
+            a.sit = 1;
+            a.time = t;
+            a.wave = 1;
+            person(m, {0, 5, 4, 0, -1}, a);
+            m.pose = {};
+            continue;
+        } else
+            trinket(m, it.kind, it.n, t + it.n);
         m.pose = {};
         glow(it.p + Y * .4f, it.kind == 4 ? 1.6f : 1, 0xa26bff);
     }
+    dailyThings(t, glow, shadow);
     if (world.place == Place::Passage) {
         for (int i = 0; i < blockCount; i++) {
             const Spot* s = world.find(Kind::Block, i);

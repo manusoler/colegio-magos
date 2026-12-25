@@ -640,6 +640,47 @@ void World::grounds() {
         }
         m.pose = {};
     }
+    // Percha de la lechuza del correo.
+    {
+        Mesh& m = scene.piece(perch.flat(), 3);
+        m.rod(perch, perch + Y * 1.7f, .13f, .1f, darkWood, 7);
+        m.rod(perch + V3{-.5f, 1.7f, 0}, perch + V3{.5f, 1.7f, 0}, .06f, .06f, wood, 6);
+        m.box(perch + V3{0, 1.05f, .14f}, {.66f, .5f, .3f}, 0x5744b8);
+        m.box(perch + V3{0, 1.16f, .3f}, {.44f, .06f, .02f}, 0x1b1440);
+        m.label(perch + V3{0, .97f, .3f}, "CORREO", .15f, .6f, 0xffe9a8);
+        post(perch.flat(), .35f, 0, 1.8f);
+        spots.push_back({Kind::Mail, perch, 0, 2.4f, 0});
+    }
+    // Carrito ambulante: toldo a rayas, farolillos y mostrador al sur.
+    if (when.step >= stepOf(Stage::Bell)) {
+        const V3 c = cartPlace(when.day);
+        Mesh& m = scene.piece(c.flat(), 6);
+        m.box(c + Y * .72f, {4.8f, .5f, 1.5f}, 0x7a3f8f, Madera);
+        m.box(c + Y * 1, {5.1f, .08f, 1.8f}, wood, Madera);
+        for (float s : {-1.f, 1.f}) {
+            m.rod(c + V3{s * 1.7f - .07f, .45f, .86f}, c + V3{s * 1.7f + .07f, .45f, .86f}, .01f, .01f, gold, 4);
+            for (float z : {-.85f, .85f}) {
+                m.rod(c + V3{s * 1.6f, .45f, z - .06f}, c + V3{s * 1.6f, .45f, z + .06f}, .45f, .45f, darkWood, 14, Madera);
+                m.rod(c + V3{s * 1.6f, .45f, z - .08f}, c + V3{s * 1.6f, .45f, z + .08f}, .13f, .13f, gold, 8, Oro);
+                m.rod(c + V3{s * 2.4f, 1, z * .85f}, c + V3{s * 2.4f, 3, z * .85f}, .06f, .06f, gold, 6, Oro);
+            }
+            glows.push_back({c + V3{s * 2.4f, 2.7f, 1.1f}, 1.1f, s > 0 ? 0xff7ab8 : flame});
+            m.ball(c + V3{s * 2.4f, 2.7f, 1.1f}, {.16f, .2f, .16f}, s > 0 ? 0xffa0c8 : 0xffc26b, 8, 6, Luz);
+        }
+        for (int i = 0; i < 10; i++) {
+            const float x0 = -2.6f + i * .52f, x1 = x0 + .52f;
+            const Color k = i % 2 ? cream : 0xd94f8a;
+            m.quad(c + V3{x0, 3, 1.35f}, c + V3{x1, 3, 1.35f}, c + V3{x1, 3.6f, 0}, c + V3{x0, 3.6f, 0}, k);
+            m.quad(c + V3{x0, 3.6f, 0}, c + V3{x1, 3.6f, 0}, c + V3{x1, 3, -1.35f}, c + V3{x0, 3, -1.35f}, k);
+            m.quad(c + V3{x0, 2.96f, 1.35f}, c + V3{x0, 3, 0}, c + V3{x1, 3, 0}, c + V3{x1, 2.96f, 1.35f}, tint(k, .75f));
+            m.tri(c + V3{x0, 3, 1.35f}, c + V3{(x0 + x1) * .5f, 2.72f, 1.37f}, c + V3{x1, 3, 1.35f}, k);
+        }
+        wall({c.x - 2.55f, c.z - .9f}, {c.x + 2.55f, c.z + .9f}, 0, 1.4f, false);
+        lamps.push_back({c + V3{0, 2.8f, 2}, 10, 0xffa070, .75f});
+        for (int i = 0; i < cartSlots; i++)
+            spots.push_back({Kind::Cart, cartSlot(when.day, i), 0, 1.7f, i});
+        spots.push_back({Kind::Person, c + V3{3.3f, 0, .6f}, PI, 2, Canela});
+    }
     const int s = when.step;
     spots.push_back({Kind::Person, {-23, 0, 121}, PI * .5f, 2.6f, Roble});
     spots.push_back({Kind::Person, {36.6f, 0, 150}, PI * 1.5f, 2.8f, Rayo});

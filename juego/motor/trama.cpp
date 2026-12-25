@@ -15,7 +15,7 @@ When Game::moment() const {
         house = guest;
     // En el epílogo cada visita al exterior trae otra estación.
     const int when = save.stage == Stage::End ? (int(time / 360) + 3) % 4 : steps_[s].season;
-    return {house, when, s};
+    return {house, when, s, today};
 }
 void Game::nextDay(Stage next, const string& title, Place place, V3 to, float angle) {
     wandLight = false;
@@ -334,6 +334,24 @@ void Game::useThing(const Spot& s) {
             parent = Page::Play;
             show(Page::Board);
             break;
+        case Kind::Dare:
+            askDare(s.id);
+            break;
+        case Kind::Shelf:
+            takePart(s.id);
+            break;
+        case Kind::Cauldron:
+            usePot();
+            break;
+        case Kind::Cart:
+            buy(s.id);
+            break;
+        case Kind::Mail:
+            if (since(Stage::ToClass))
+                openLetter();
+            else
+                say({{Nobody, "Una percha vacía y un buzón. Huele a pluma y a sello."}});
+            break;
         default:
             break;
     }
@@ -343,7 +361,16 @@ void Game::smallTalk(int who) {
     const int n = rng.pick(3);
     auto pick = [&](const char* a, const char* b, const char* c) { say({{who, n == 0 ? a : n == 1 ? b : c}}); };
     const bool dark = s == Stage::Torches, winter = world.when.season == Winter;
+    if (potionLeft > 0) {
+        say({{who, potions[potion].remark}});
+        return;
+    }
+    if (gossip(who))
+        return;
     switch (who) {
+        case Canela:
+            pick("Todo lo que ves cabe en un calcetín. No preguntes cuál.", "Acércate a lo que te guste. Mirar es gratis; suspirar, también.", "Cada día traigo cosas distintas. El carrito decide y yo empujo.");
+            break;
         case Brezo:
             if (s == Stage::ToHall)
                 say({{Brezo, "La puerta grande, en lo alto de la escalinata. No muerde. Ya no."}});
@@ -379,7 +406,7 @@ void Game::smallTalk(int who) {
             if (dark)
                 say({{Leo, "No tengo miedo a la oscuridad. Es que me gusta andar deprisa."}});
             else
-                pick("Dicen que ese seto con forma de caracol esconde algo dentro.", "¿Has probado los retos del tablón? Yo tengo la medalla de «casi».", winter ? "He hecho un muñeco de nieve. Me ha pedido una bufanda." : "He visto algo brillar en el embarcadero.");
+                pick("Dicen que ese seto con forma de caracol esconde algo dentro.", "¿Has probado los retos del castillo? Yo tengo la medalla de «casi».", winter ? "He hecho un muñeco de nieve. Me ha pedido una bufanda." : "He visto algo brillar en el embarcadero.");
             break;
         case Iria:
             if (!since(Stage::Banquet))

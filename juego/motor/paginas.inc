@@ -245,9 +245,11 @@
         shade(175);
         const float w = std::min(1160.f, s.R - s.L - 50), l = cx - w * .5f;
         panel(cx, cy, w, 676, 36);
-        const int sheet = std::clamp(g.sheet, 0, chapterCount);
-        if (sheet < chapterCount) {
-            pager(cy - 286, chapterCount + 1, chapterNames[sheet]);
+        const int sheet = std::clamp(g.sheet, 0, chapterCount + 1);
+        if (sheet > chapterCount)
+            recipesPage(w, l);
+        else if (sheet < chapterCount) {
+            pager(cy - 286, chapterCount + 2, chapterNames[sheet]);
             const int now = g.save.stage == Stage::End ? missionCount : steps_[g.step_()].mission;
             for (int i = 0; i < 4; i++) {
                 const int m = sheet * 4 + i;
@@ -263,7 +265,7 @@
                     label(l + w - 70, y, "Hecha", 25, 0x9dffb8, 120, 1);
             }
         } else {
-            pager(cy - 286, chapterCount + 1, "Encargos: " + std::to_string(__builtin_popcount(g.save.sided)) + " de " + std::to_string(Save::sideCount));
+            pager(cy - 286, chapterCount + 2, "Encargos: " + std::to_string(__builtin_popcount(g.save.sided)) + " de " + std::to_string(Save::sideCount));
             const float cw = (w - 60) / 2;
             for (int i = 0; i < Save::sideCount; i++) {
                 const auto& q = sides[i];
@@ -282,17 +284,23 @@
         }
         button(Act::Back, cx, cy + 288, 300, 66, "Volver", true, 0, 32);
     }
+    // El cartel no abre los retos: enseña dónde se juega cada uno y marca el camino.
     void board() {
         shade(150);
         const float w = std::min(1160.f, s.R - s.L - 50), l = cx - w * .5f, cw = (w - 60) / 2;
         panel(cx, cy, w, 676, 36);
-        label(cx, cy - 294, "Tablón de retos", 38, gold);
-        label(cx, cy - 252, "Estrellas: " + std::to_string(g.stars()), 27, soft);
+        label(cx, cy - 294, "Retos del castillo", 38, gold);
+        label(cx, cy - 252, "Toca uno y sigue la flecha: se juega allí. Estrellas: " + std::to_string(g.stars()), 26, soft, w - 80);
+        constexpr const char* where[] = {"En el estadio, junto al aro dorado", "En el estadio, junto al cesto de bolas", "En el Gran Salón, junto a la gramola",
+                                         "En el aula de Encantamientos", "En la mazmorra, junto a la olla", "En el invernadero, junto al atril"};
         for (int i = 0; i < Save::dareCount; i++) {
             const auto& d = dares[i];
             const float x = l + 30 + cw * (i % 2 + .5f), y = cy - 156 + (i / 2) * 156;
-            const bool open = g.since(d.from);
-            round(x, y, cw - 14, 144, 26, rim, open ? 255 : 100);
+            const bool open = g.since(d.from), on = g.save.guide == i;
+            bool lit = false;
+            if (open)
+                lit = hot(Act::Guide, x, y, cw - 14, 144, i);
+            round(x, y, cw - 14, 144, 26, on ? 0xd9a6ff : lit ? white : rim, open ? 255 : 100);
             round(x, y, cw - 20, 138, 23, open ? 0x4b38a8 : deep, 255, panelLow);
             medal(x - cw * .5f + 62, y + 8, 33, g.save.medals[size_t(i)]);
             label(x - cw * .5f + 114, y - 44, open ? d.title : "Más adelante...", 28, open ? white : dimText, cw - 140, 0);
@@ -300,13 +308,59 @@
                 label(x - cw * .5f + 114, y, "Se abre al avanzar el curso", 23, dimText, cw - 140, 0);
                 continue;
             }
-            label(x - cw * .5f + 114, y - 10, d.hint, 22, soft, cw - 140, 0);
+            label(x - cw * .5f + 114, y - 8, where[i], 23, soft, cw - 140, 0);
             char marks[64];
             snprintf(marks, sizeof marks, "%.0f · %.0f · %.0f%s", double(d.marks[0]), double(d.marks[1]), double(d.marks[2]), d.less ? " s" : "");
-            label(x - cw * .5f + 114, y + 36, marks, 25, gold, cw - 310, 0);
-            button(Act::Dare, x + cw * .5f - 100, y + 37, 156, 54, "Jugar", true, i, 28);
+            label(x - cw * .5f + 114, y + 36, marks, 25, gold, cw - 140, 0);
         }
         button(Act::Back, cx, cy + 288, 300, 66, "Volver", false, 0, 32);
+    }
+    // La carta de la lechuza, en pergamino.
+    void parchment() {
+        shade(120);
+        const float w = std::min(840.f, s.R - s.L - 60);
+        round(cx, cy + 8, w, 610, 26, deep, 200);
+        round(cx, cy, w, 610, 26, 0xd9b98a);
+        round(cx, cy, w - 12, 598, 22, 0xfff3d9, 255, 0xf6dfb4);
+        constexpr Color inkText = 0x4a2f4e;
+        label(cx, cy - 254, "Recados de hoy", 40, 0x8a3f6a, w - 80);
+        label(cx, cy - 208, "Para " + g.save.who.name + ", con prisa y una pluma de menos", 25, inkText, w - 80);
+        for (int i = 0; i < Save::taskCount; i++) {
+            const auto& t = tasks[g.save.task[size_t(i)] % taskKinds];
+            const bool done = g.save.paid >> i & 1, way = !done && t.guide >= 0, on = way && g.save.guide == t.guide;
+            const float y = cy - 126 + i * 104;
+            bool lit = false;
+            if (way)
+                lit = hot(Act::Guide, cx, y, w - 60, 92, t.guide);
+            round(cx, y, w - 60, 92, 22, on ? 0x9a6cf0 : lit ? 0x8a3f6a : 0xe6c592);
+            round(cx, y, w - 66, 86, 19, done ? 0xdff0c8 : 0xfffaec);
+            star2(cx - w * .5f + 74, y, 23, done ? 0xffb020 : 0xd8c4a0);
+            label(cx - w * .5f + 112, y - 16, t.text, 27, inkText, w - 250, 0);
+            const string state = done ? "¡Hecho! Diez monedas" : std::to_string(g.taskDone(i)) + " de " + std::to_string(t.count) + (way ? " · toca para ver el camino" : "");
+            label(cx - w * .5f + 112, y + 20, state, 22, done ? 0x3f8a4a : 0x9a7a6a, w - 250, 0);
+        }
+        label(cx, cy + 176, g.save.paid == 7 ? "¡Todo hecho! Mañana, más." : "Si haces los tres, hay premio doble. Y si no, no pasa nada.", 24, inkText, w - 80);
+        button(Act::Back, cx, cy + 246, 300, 72, "Guardar", true, 0, 32);
+        purse(s.R - 24, s.T + 40);
+    }
+    // Recetario de pociones libres.
+    void recipesPage(float w, float l) {
+        pager(cy - 286, chapterCount + 2, "Pociones: " + std::to_string(g.potionsKnown()) + " de " + std::to_string(Save::potionCount));
+        const float cw = (w - 60) / 4;
+        for (int i = 0; i < Save::potionCount; i++) {
+            const float x = l + 30 + cw * (i % 4 + .5f), y = cy - 198 + (i / 4) * 98;
+            const int mix = g.save.mix[size_t(i)];
+            round(x, y, cw - 10, 90, 20, rim, mix ? 255 : 90);
+            round(x, y, cw - 16, 84, 17, mix ? 0x4b38a8 : deep, mix ? 255 : 170, mix ? panelLow : 0);
+            if (!mix) {
+                label(x, y, "?", 38, dimText);
+                continue;
+            }
+            label(x, y - 21, potions[i].name, 23, brewTones[i % 6], cw - 30);
+            const auto parts = Game::mixParts(mix - 1);
+            for (int k = 0; k < 3; k++)
+                ingredient(parts[size_t(k)], x + (k - 1) * 48, y + 17, 15);
+        }
     }
     void wardrobe() {
         const auto& k = g.save.who.look;

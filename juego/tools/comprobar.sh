@@ -5,7 +5,7 @@ cd -P "$(dirname "$0")/../.."
 juego/tools/host.sh prueba
 tasks=()
 # Cada casa juega el curso entero en su proceso.
-for part in mundo guardado "curso 0" "curso 1" "curso 2" "curso 3" derrotas extras azar pantallas sonido; do
+for part in mundo guardado "curso 0" "curso 1" "curso 2" "curso 3" derrotas extras diario azar pantallas sonido; do
     build/host/prueba $part &
     tasks+=("$!")
 done

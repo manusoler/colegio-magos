@@ -56,6 +56,17 @@ vector<uint8_t> Save::pack() const {
     extra.insert(extra.end(), sideBits.begin(), sideBits.end());
     extra.insert(extra.end(), medals.begin(), medals.end());
     w.block(9, extra);
+    vector<uint8_t> daily;
+    put(daily, uint32_t(coins));
+    put(daily, day);
+    daily.push_back(uint8_t(guide + 1));
+    daily.push_back(uint8_t(paid));
+    daily.insert(daily.end(), task.begin(), task.end());
+    for (uint32_t v : did)
+        put(daily, v);
+    put(daily, bought);
+    daily.insert(daily.end(), mix.begin(), mix.end());
+    w.block(10, daily);
     put(w.out, uint32_t(crc32(0, w.out.data(), uInt(w.out.size()))));
     return w.out;
 }
@@ -65,6 +76,7 @@ bool Save::unpack(const vector<uint8_t>& data) {
         get(&data[n - 4]) != uint32_t(crc32(0, data.data(), uInt(n - 4))))
         return false;
     Save s;
+    bool daily = false;
     for (size_t i = 4; i < n - 4;) {
         if (i + 3 > n - 4)
             return false;
@@ -124,6 +136,22 @@ bool Save::unpack(const vector<uint8_t>& data) {
             std::copy(b + 10, b + 10 + sideCount, s.sideBits.begin());
             for (int j = 0; j < dareCount; j++)
                 s.medals[j] = std::min<uint8_t>(b[10 + sideCount + j], 3);
+        } else if (tag == 10 && size >= size_t(29 + potionCount)) {
+            daily = true;
+            s.coins = std::clamp(int(get(b)), 0, 99999);
+            s.day = get(b + 4);
+            if (b[8] > guideCount)
+                return false;
+            s.guide = int(b[8]) - 1;
+            s.paid = b[9] & 7;
+            for (int j = 0; j < taskCount; j++) {
+                s.task[j] = b[10 + j];
+                s.did[j] = get(b + 13 + j * 4);
+            }
+            s.bought = get(b + 25);
+            std::copy(b + 29, b + 29 + potionCount, s.mix.begin());
+            for (auto& v : s.mix)
+                v = v > 56 ? 0 : v;
         } else if (tag == 8 && size >= 4) {
             if (b[0] >= wandCount || b[1] >= capeCount || b[2] >= hatCount || b[3] >= broomCount)
                 return false;
@@ -134,6 +162,12 @@ bool Save::unpack(const vector<uint8_t>& data) {
         }
     }
     s.cards &= (uint64_t(1) << cardCount) - 1;
+    // Las partidas anteriores a las monedas empiezan con las que habrían ganado.
+    if (!daily) {
+        s.coins = 10 * __builtin_popcount(s.sided);
+        for (int m : s.medals)
+            s.coins += 5 * m;
+    }
     // Desde el banquete siempre hay casa.
     if (stepOf(s.stage) > stepOf(Stage::Farol) && s.who.look.house < 0)
         return false;

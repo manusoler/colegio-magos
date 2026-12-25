@@ -19,6 +19,12 @@ const CardSpot cardSpots[cardCount] = {
     // Solo en escoba.
     {Place::Courtyard, {0, 19, 12}, true}, {Place::Courtyard, {-34, 41, -35}, true}, {Place::Courtyard, {62, 17, 150}, true},
     {Place::Courtyard, {-105, 4, 40}, true}, {Place::Courtyard, {-41, 17, 205}, true}, {Place::Courtyard, {39, 19.5f, 0}, true}};
+const DareSpot darePlaces[dareSpots] = {{Place::Courtyard, {28.6f, 0, 145}, PI * .5f}, {Place::Courtyard, {28.6f, 0, 155}, PI * .5f}, {Place::Hall, {-5, 0, 18.6f}, 0},
+                                        {Place::Classroom, {-8, 0, -3}, PI * .5f},   {Place::Dungeon, {5.4f, 0, -3.8f}, 0},     {Place::Greenhouse, {-5, 0, -2.6f}, 0}};
+V3 cartPlace(int day) {
+    constexpr V3 places[] = {{-10, 0, 24}, {11.4f, 0, 25}, {-8, 0, -1}};
+    return places[((day % 3) + 3) % 3];
+}
 const V3 blockTops[blockCount] = {{-3, 1, 1.5f}, {0, 2, -.2f}, {3, 3, -1.9f}};
 const Entry entries[int(Place::Count)] = {{{0, 0, 24}, 0},       {{0, 0, 21}, 0},      {{-6.6f, 0, 5.6f}, 0}, {{0, 0, 9.8f}, 0},
                                           {{7, 0, 0}, PI * 1.5f}, {{0, 0, 12.6f}, 0},   {{0, 0, 6.6f}, 0},     {{0, 0, 7.4f}, 0},
@@ -213,6 +219,17 @@ void World::create(Place where, When now) {
         default:
             courtyard();
             grounds();
+    }
+    for (int i = 0; i < dareSpots; i++) {
+        const auto& d = darePlaces[i];
+        if (d.place != where)
+            continue;
+        Mesh& m = scene.piece(d.p.flat(), 3);
+        m.pose = Pose{d.p}.yaw(d.yaw);
+        dareProp(m, i);
+        m.pose = {};
+        post(d.p.flat(), .6f, 0, 1.6f);
+        spots.push_back({Kind::Dare, d.p, 0, 1.9f, i});
     }
     moveStairs(0);
     index();

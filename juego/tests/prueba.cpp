@@ -1,5 +1,5 @@
 // Pruebas del motor sin dibujar. Sin argumentos se ejecutan todas; con un nombre, solo esa parte:
-// mundo, guardado, curso, derrotas, extras, azar, pantallas, sonido.
+// mundo, guardado, curso, derrotas, extras, diario, azar, pantallas, sonido.
 #include "audio.h"
 #include <memory>
 #include <queue>
@@ -87,9 +87,11 @@ struct Reach {
     }
 };
 static void worldTests() {
-    for (int place = 0; place < int(Place::Count); place++) {
+    // El carrito cambia de sitio cada día; los otros lugares no dependen de él.
+    for (int k = 0; k < int(Place::Count) + 2; k++) {
+        const int place = k < int(Place::Count) ? k : 0, day = k < int(Place::Count) ? 0 : k - int(Place::Count) + 1;
         World w;
-        w.create(Place(place), {1, place % 4, stepOf(place == 5 ? Stage::Pixies : Stage::Beasts)});
+        w.create(Place(place), {1, place % 4, stepOf(place == 5 ? Stage::Pixies : Stage::Beasts), day});
         // El pasadizo se recorre con los bloques ya levitados.
         if (Place(place) == Place::Passage)
             for (const V3& b : blockTops)
@@ -163,6 +165,14 @@ static void saveTests() {
     s.who.look.cape = 4;
     s.who.look.hat = 2;
     s.who.look.broom = 3;
+    s.coins = 345;
+    s.day = 20812;
+    s.guide = 9;
+    s.paid = 5;
+    s.task = {1, 6, 11};
+    s.did = {3, 70000, 2};
+    s.bought = 0x41;
+    s.mix[7] = 56;
     s.torches = 0x15;
     s.light = true;
     s.music = false;
@@ -182,7 +192,24 @@ static void saveTests() {
     CHECK(o.progress == 5 && o.wand == 2 && o.help == 1 && o.goals == 31 && o.wins == 4 && o.race == 712 && o.taken == s.taken && o.sided == s.sided &&
               o.sideBits == s.sideBits && o.medals == s.medals && o.pet == 3 && o.follow == 9 && o.who.look.cape == 4 && o.who.look.hat == 2 && o.who.look.broom == 3,
           "se pierde lo del curso completo");
+    CHECK(o.coins == 345 && o.day == 20812 && o.guide == 9 && o.paid == 5 && o.task == s.task && o.did == s.did && o.bought == 0x41 && o.mix == s.mix, "se pierde el día a día");
     oldSaves();
+    // Una partida de la 1.0, sin el bloque del día a día, recibe monedas por lo que ya había hecho.
+    {
+        auto old = vector<uint8_t>(data.begin(), data.end() - 4);
+        for (size_t i = 4; i < old.size();) {
+            const size_t size = 3 + old[i + 1] + 256 * size_t(old[i + 2]);
+            if (old[i] >= 10)
+                old.erase(old.begin() + long(i), old.begin() + long(i + size));
+            else
+                i += size;
+        }
+        const uint32_t sum = uint32_t(crc32(0, old.data(), uInt(old.size())));
+        for (int i = 0; i < 4; i++)
+            old.push_back(uint8_t(sum >> (8 * i)));
+        Save x;
+        CHECK(x.unpack(old) && x.sided == s.sided && x.coins == 10 * 5 + 5 * 9 && !x.day && x.guide < 0, "partida de la 1.0: %d monedas", x.coins);
+    }
     for (size_t i = 0; i < data.size(); i++) {
         auto bad = data;
         bad[i] ^= 1 << (i % 8);
@@ -215,6 +242,8 @@ struct Player {
     bool reopening = false;
     int reopened = 0;
     explicit Player(float d, const vector<uint8_t>& state = {}) : dt(d) {
+        g->fixedDay = true;
+        g->today = 20811;
         g->init(state);
         g->rebuild();
     }
@@ -586,7 +615,10 @@ struct Player {
         const Stage stage = g->save.stage;
         const V3 p = g->p;
         const Screen s = g->screen;
+        const int day = g->today;
         g = std::make_unique<Game>();
+        g->fixedDay = true;
+        g->today = day;
         g->init(data);
         g->resize(s);
         CHECK(!g->unreadable && g->save.stage == stage, "se pierde la etapa");
@@ -797,10 +829,18 @@ static void extras() {
     CHECK(g->save.pet && g->save.who.look.hat == 4 && g->save.who.look.broom == 3, "faltan premios");
     // Los retos del tablón.
     for (int i = 0; i < Save::dareCount; i++) {
+        // El cartel marca el camino y el reto empieza en su sitio.
         a.leaveTo(Place::Courtyard);
         a.act(Kind::Board, 0);
-        CHECK(g->page == Page::Board, "no se abre el tablón");
-        a.tap(Act::Dare, i);
+        CHECK(g->page == Page::Board, "no se abre el cartel");
+        a.tap(Act::Guide, i);
+        CHECK(g->page == Page::Play && g->save.guide == i, "el cartel no marca el camino");
+        a.leaveTo(darePlaces[i].place);
+        V3 there;
+        CHECK(g->errand(there) && (there - darePlaces[i].p).len() < .1f, "la flecha no lleva al reto %d", i);
+        a.act(Kind::Dare, i);
+        a.talk();
+        CHECK(g->save.guide < 0, "la señal sigue puesta");
         while (g->page != Page::Result)
             CHECK(a.screen(6), "el reto %d se para en la página %d", i, int(g->page));
         printf("Reto «%s»: %s, medalla %d\n", dares[i].title, g->resultText.c_str(), g->resultMedal);
@@ -848,6 +888,162 @@ static void extras() {
     CHECK(g->guest < 0, "no se vuelve a la sala propia");
     a.reopen();
     printf("Encargos, retos y cromos completos en %.1f minutos\n", a.played / 60);
+}
+// Pociones libres, carta de la lechuza y carrito, siempre yendo al sitio.
+static void dailyTests() {
+    // Todas las mezclas dan algo y las veinte pociones se pueden descubrir.
+    uint32_t all = 0;
+    for (int i = 0; i < 56; i++) {
+        const auto q = Game::mixParts(i);
+        CHECK(Game::mixIndex(q[2], q[0], q[1]) == i, "mezcla %d", i);
+        all |= 1u << (i * 7 % Save::potionCount);
+    }
+    CHECK(all == (1u << Save::potionCount) - 1, "hay pociones imposibles");
+    Player a(1.f / 60);
+    a.g->resize({});
+    a.g->save.started = true;
+    a.g->save.light = true;
+    a.g->save.stage = Stage::End;
+    a.g->save.who.look.house = 1;
+    a.g->save.p = {0, 0, 24};
+    a.wait(.2f);
+    a.tap(Act::Continue);
+    a.arrive();
+    auto& g = a.g;
+    auto settle = [&] {
+        while (a.screen(5))
+            ;
+    };
+    a.leaveTo(Place::Dungeon);
+    for (int which = 0; which < Save::potionCount; which++) {
+        int mix = 0;
+        while (mix * 7 % Save::potionCount != which)
+            mix++;
+        for (int part : Game::mixParts(mix)) {
+            a.act(Kind::Shelf, part);
+            settle();
+        }
+        CHECK(g->carried.size() == 3, "no se cogen los ingredientes");
+        a.act(Kind::Cauldron, 0);
+        a.wait(1.5f);
+        a.act(Kind::Cauldron, 0);
+        CHECK(g->potion == which && g->potionLeft > 90 && g->save.mix[size_t(which)] == mix + 1, "la poción %d no hace efecto", which);
+        a.wait(2);
+        settle();
+    }
+    CHECK(g->potionsKnown() == Save::potionCount && g->save.coins >= 60 + 50, "monedas de las pociones: %d", g->save.coins);
+    a.leaveTo(Place::Lobby); // Se sale con el efecto puesto.
+    CHECK(g->potionLeft > 0, "la poción se pasa al salir");
+    // Un mes de cartas: cada tarea se puede cumplir yendo a su sitio.
+    uint32_t seen = 0;
+    for (int day = 0; day < 30 && seen != (1u << taskKinds) - 1; day++) {
+        g->today = 20811 + day;
+        a.leaveTo(Place::Lobby);
+        a.leaveTo(Place::Courtyard);
+        CHECK(g->letterWaiting(), "no hay carta nueva");
+        a.act(Kind::Mail, 0);
+        CHECK(g->page == Page::Letter && !g->letterWaiting(), "no se abre la carta");
+        a.tap(Act::Back);
+        for (int i = 0; i < Save::taskCount; i++) {
+            const int k = g->save.task[size_t(i)];
+            if (seen >> k & 1 || g->save.paid >> i & 1)
+                continue;
+            seen |= 1u << k;
+            const int before = g->save.coins;
+            if (tasks[k].guide >= 0) {
+                a.leaveTo(Place::Courtyard);
+                a.act(Kind::Mail, 0);
+                a.tap(Act::Guide, tasks[k].guide);
+                CHECK(g->save.guide == tasks[k].guide, "la carta no marca el camino");
+            }
+            for (int tries = 0; tries < 60 && !(g->save.paid >> i & 1); tries++) {
+                settle();
+                if (g->page == Page::Result) {
+                    a.tap(Act::Back);
+                    continue;
+                }
+                const auto kind = TaskKind(k);
+                V3 to;
+                if (kind == TaskKind::Potion || (kind == TaskKind::Laugh && g->potionLeft <= 0)) {
+                    a.leaveTo(Place::Dungeon);
+                    for (int n = 0; n < 3; n++) {
+                        a.act(Kind::Shelf, n);
+                        settle();
+                    }
+                    a.act(Kind::Cauldron, 0);
+                    a.wait(1.5f);
+                    a.act(Kind::Cauldron, 0);
+                } else if (kind == TaskKind::Talk || kind == TaskKind::Laugh) {
+                    a.leaveTo(Place::Courtyard);
+                    constexpr int who[] = {Brezo, Nora, Bruno, Pilar, Leo};
+                    a.act(Kind::Person, who[tries % 5]);
+                } else if (kind == TaskKind::Jump) {
+                    a.tap(Act::Jump);
+                    a.wait(1);
+                } else if (kind == TaskKind::Hide) {
+                    // Se busca a pie por donde dice la pista.
+                    if (g->errand(to)) {
+                        const Spot* best = nullptr;
+                        for (const auto& s : g->world.spots)
+                            if (s.kind == Kind::Door && (s.p - to).len() < .1f)
+                                best = &s;
+                        CHECK(best, "la pista no lleva a una puerta");
+                        a.act(Kind::Door, best->id);
+                    } else
+                        for (const auto& it : vector<Item>(g->items))
+                            if (it.kind == 7)
+                                a.walk(it.p, 1.2f);
+                } else if (kind == TaskKind::Places) {
+                    constexpr Place there[] = {Place::Hall, Place::Lobby, Place::Library};
+                    a.leaveTo(there[tries % 3]);
+                } else if (kind == TaskKind::Feathers) {
+                    a.leaveTo(Place::Courtyard);
+                    CHECK(g->errand(to), "no hay flecha a las plumas");
+                    a.walk({to.x, 0, to.z}, 1.2f);
+                    a.wait(.1f);
+                } else {
+                    a.leaveTo(darePlaces[tasks[k].guide].place);
+                    a.act(Kind::Dare, tasks[k].guide);
+                }
+            }
+            CHECK(g->save.paid >> i & 1 && g->save.coins > before, "la tarea %d (%s) no se cobra", k, tasks[k].text);
+            settle();
+            if (g->page == Page::Result)
+                a.tap(Act::Back);
+        }
+    }
+    CHECK(seen == (1u << taskKinds) - 1, "hay tareas que no salen en un mes: %x", seen);
+    a.reopen();
+    // El carrito: en cuatro días enseña toda la ropa; sin monedas no se compra nada.
+    g->save.coins = 0;
+    g->save.paid = 7;
+    for (int day = 0; day < 6; day++) {
+        g->today = 21000 + day;
+        a.leaveTo(Place::Lobby);
+        a.leaveTo(Place::Courtyard);
+        for (int slot = 0; slot < cartSlots; slot++) {
+            const int good = g->stock(slot);
+            if (day == 0) {
+                const uint32_t before = g->save.bought;
+                a.act(Kind::Cart, slot);
+                a.talk();
+                CHECK(g->save.coins == 0 && g->save.bought == before, "compra sin monedas");
+            }
+            g->save.coins = 100;
+            const bool had = g->sold(good);
+            a.act(Kind::Cart, slot);
+            a.wait(.1f);
+            CHECK(g->save.coins == (had ? 100 : 100 - goods[good].price) || g->dialog(), "precio de %s", g->goodName(good).c_str());
+            settle();
+            g->save.coins = 0;
+            g->save.guide = -1;
+        }
+        a.act(Kind::Person, Canela);
+        settle();
+    }
+    CHECK(g->save.bought == 0xff, "no se puede comprar todo: %x", g->save.bought);
+    CHECK(g->unlocked(Act::Hat, 7) && g->unlocked(Act::Cape, 9) && g->unlocked(Act::Broom, 6), "lo comprado no llega al armario");
+    printf("Día a día: pociones, cartas y carrito en %.1f minutos\n", a.played / 60);
 }
 static void traceTests() {
     Player a(1.f / 60);
@@ -933,6 +1129,8 @@ static void screenTests() {
         g.save.taken = 0xfff;
         g.save.who = {"Wwwwwwwwwwww", {0, 0, 0, 0, 1}};
         g.save.stage = Stage::Banquet;
+        g.save.task = {1, 5, 11};
+        g.save.mix.fill(20);
         g.target = 0;
         auto check = [&](int page) {
             for (size_t i = 0; i < g.buttons.size(); i++) {
@@ -958,7 +1156,7 @@ static void screenTests() {
         }
         // Variantes con otros botones: pociones, diario, vuelo y partido.
         g.page = Page::Diary;
-        for (g.sheet = 0; g.sheet <= chapterCount; g.sheet++) {
+        for (g.sheet = 0; g.sheet <= chapterCount + 1; g.sheet++) {
             g.interface();
             check(100 + g.sheet);
         }
@@ -1041,6 +1239,8 @@ int main(int argc, char** argv) {
         defeats();
     if (on("extras"))
         extras();
+    if (on("diario"))
+        dailyTests();
     if (on("azar"))
         for (unsigned i = 1; i <= 12; i++)
             monkey(i * 7919, 4);

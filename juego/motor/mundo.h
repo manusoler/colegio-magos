@@ -42,11 +42,24 @@ struct Solid {
     bool opaque = true;
     V push(V point, float r) const;
 };
-enum class Kind : int { Person, Door, Torch, Seat, Farol, Wands, Bed, Wardrobe, Frame, Pixie, Book, Block, Chest, Beast, Plants, Scope, Board };
-enum Who : int { Nobody, Brezo, Candil, Nora, Leo, Iria, Bruno, Pilar, TheFarol, Zarza, Rayo, Tomo, Roble, Sauce, Guardian, Ghost, Portrait, WhoCount };
+enum class Kind : int { Person, Door, Torch, Seat, Farol, Wands, Bed, Wardrobe, Frame, Pixie, Book, Block, Chest, Beast, Plants, Scope, Board,
+                        Dare, Cauldron, Shelf, Cart, Mail };
+enum Who : int { Nobody, Brezo, Candil, Nora, Leo, Iria, Bruno, Pilar, TheFarol, Zarza, Rayo, Tomo, Roble, Sauce, Guardian, Ghost, Portrait, Canela, WhoCount };
 constexpr const char* whoNames[] = {"", "Directora Brezo", "Profesor Candil", "Nora", "Leo", "Iria", "Bruno",
                                     "Pilar, la jardinera", "El Farol", "Profesora Zarza", "Capitana Rayo", "Don Tomo", "Roble, guardabosques",
-                                    "Maese Sauce", "El Guardián", "Hipólito, fantasma", "Doña Urraca, retrato"};
+                                    "Maese Sauce", "El Guardián", "Hipólito, fantasma", "Doña Urraca, retrato", "Canela, buhonera"};
+constexpr int dareSpots = 6, cartSlots = 4;
+struct DareSpot {
+    Place place;
+    V3 p;
+    float yaw;
+};
+// Cada reto se juega donde está su objeto.
+extern const DareSpot darePlaces[dareSpots];
+constexpr V3 oldPot{4.4f, 0, 2.6f}, perch{-7.6f, 0, 17};
+// El carrito cambia de sitio cada día.
+V3 cartPlace(int day);
+inline V3 cartSlot(int day, int slot) { return cartPlace(day) + V3{(slot - 1.5f) * 1.15f, 0, .55f}; }
 struct Spot {
     Kind kind;
     V3 p;
@@ -62,6 +75,8 @@ struct Glow {
     Color color;
     int torch = -1; // Solo brilla si el farol de la misión está encendido.
 };
+constexpr Color brewShelf[] = {0xffe15a, 0x7dffb0, 0xd8e0ff, 0xff7a6b, 0x6fd8ff, 0xc79cff};
+constexpr const char* brewShelfNames[] = {"Estrella", "Hoja", "Luna", "Seta", "Cristal", "Pluma"};
 constexpr int cardCount = 40, torchCount = 5, pixieCount = 6, beastCount = 3, blockCount = 3;
 extern const V3 blockTops[blockCount];
 struct CardSpot {
@@ -77,7 +92,7 @@ struct Mover {
     float x = 0;
 };
 struct When {
-    int house = -1, season = Autumn, step = 0;
+    int house = -1, season = Autumn, step = 0, day = 0;
 };
 struct World {
     Place place = Place::Courtyard;
