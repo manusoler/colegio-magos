@@ -74,6 +74,7 @@ void ingredientModel(Mesh& m, int kind, float time);
 void owl(Mesh& m, float time, float flight, bool letter);
 void treat(Mesh& m, int kind, float time);
 void dareProp(Mesh& m, int dare);
+void decorModel(Mesh& m, int slot, int kind, int house, float time);
 void star(Mesh& m, float r, Color c, Material mat = Oro);
 void card(Mesh& m, Color c, float size);
 

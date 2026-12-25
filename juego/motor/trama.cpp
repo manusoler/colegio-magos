@@ -34,6 +34,8 @@ const char* Game::locked(Place to) const {
             return since(Stage::Bell) ? nullptr : "Por debajo de la puerta sale humo verde. Y una risita.";
         case Place::Library:
             return since(Stage::Bell) ? nullptr : "«Cerrado por inventario. Faltan tres libros y sobra un cocodrilo.»";
+        case Place::Room:
+            return guest < 0 ? nullptr : "Es el cuarto de otra persona. Desde dentro, alguien ensaya un discurso con su almohada.";
         case Place::Common:
             return since(Stage::Rest) ? nullptr : "Tu sala común abre al caer la tarde.";
         case Place::Greenhouse:
@@ -346,6 +348,30 @@ void Game::useThing(const Spot& s) {
         case Kind::Cart:
             buy(s.id);
             break;
+        case Kind::Berry:
+            takeBerry(s.id);
+            break;
+        case Kind::Trick:
+            petSchool();
+            break;
+        case Kind::Slot:
+            parent = Page::Play;
+            decorSlot = s.id;
+            decorTry = save.decor[size_t(s.id)];
+            show(Page::Decor);
+            break;
+        case Kind::Trophies:
+            readTrophies();
+            break;
+        case Kind::League:
+            askLeague();
+            break;
+        case Kind::Duel:
+            askDuel();
+            break;
+        case Kind::Pet:
+            petTouch();
+            break;
         case Kind::Mail:
             if (since(Stage::ToClass))
                 openLetter();
@@ -428,7 +454,7 @@ void Game::smallTalk(int who) {
             break;
         case Rayo:
             if (past(Stage::Match1))
-                say({{Rayo, "¿Un amistoso? Tres minutos, sin presión. El que pierda peina a las escobas."}}, [this] { startMatch(true); });
+                askLeague();
             else if (past(Stage::Broom))
                 say({{Rayo, "¡Vuela por ahí! La escoba se cansa menos que tú."}});
             else

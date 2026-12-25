@@ -65,15 +65,18 @@ void Game::startShots(bool dare) {
     sound(Sound::Whistle);
     announce("¡A tirar!", "Coge la bola y acércate a los aros del norte", spark, 4);
 }
-void Game::startMatch(bool friendly) {
+void Game::startMatch(bool friendly, int league) {
     flight = {};
     flight.sport = Sport::Match;
     flight.friendly = friendly;
+    flight.league = league;
     flight.left = 180;
     const int mine = std::max(0, save.who.look.house);
     int rival = (mine + (save.stage == Stage::Match1 ? 1 : save.stage == Stage::Match2 ? 2 : 3)) % houseCount;
     if (friendly)
         rival = (mine + 1 + rng.pick(3)) % houseCount;
+    if (league >= 0)
+        rival = league;
     for (int i = 0; i < 8; i++) {
         const int team = i / 4, role = i % 4;
         Flyer f{team, role, {}, {}, 0, 0, 0, 0, {}};
@@ -116,7 +119,7 @@ void Game::shoot(int who) {
     f.hoopIndex = best;
     V3 to = hoop(north, best);
     // Los demás fallan de vez en cuando.
-    if (who != 0 && rng.range() < (me.team ? .28f + .07f * save.help : .36f))
+    if (who != 0 && rng.range() < (me.team ? rivalManner().miss + .07f * save.help : .36f))
         to += V3{rng.pick(2) ? 2.6f : -2.6f, 1.6f, 0};
     f.speed = (to - f.ball).unit() * ballSpeed;
     f.shot = true;
@@ -218,8 +221,8 @@ void Game::matchStep(float dt) {
     f.crew[0].p = p;
     f.crew[0].v = vel;
     f.crew[0].yaw = yaw;
-    const float base = f.friendly ? .84f : save.stage == Stage::Match1 ? .8f : save.stage == Stage::Match2 ? .84f : .88f;
-    const float skill = std::max(.42f, base - .11f * save.help);
+    const Manner style = rivalManner();
+    const float skill = std::max(.42f, rivalSkill() - (f.league >= 0 ? 0 : .11f * save.help));
     for (auto& c : f.crew)
         c.cool = std::max(0.f, c.cool - dt);
     auto give = [&](int who) {
@@ -246,14 +249,14 @@ void Game::matchStep(float dt) {
         auto& c = f.crew[i];
         const bool north = c.team == 0; // Hacia dónde ataca.
         V3 to = c.p;
-        float speed = c.team ? 12.6f * skill : 11.f;
+        float speed = c.team ? 12.6f * skill * style.speed : 11.f;
         if (c.role == 0) {
             // El portero sigue la bola; si va a puerta, corre hacia ese aro.
             const V3 mid = hoop(!north, 1);
             const bool alarm = f.shot && f.crew[f.shooter].team != c.team;
             to = alarm ? hoop(!north, f.hoopIndex) - Y : V3{arena.x + std::clamp((f.ball.x - arena.x) * .5f, -4.f, 4.f), 6, mid.z};
             to.z = mid.z + (north ? -1.1f : 1.1f);
-            speed = c.team ? (match ? 5.6f * skill : 3.6f) : 5.4f + .5f * save.help;
+            speed = c.team ? (match ? 5.6f * skill * style.keeper : 3.6f) : 5.4f + .5f * save.help;
             if (f.holder == i && (c.hold += dt) > 1.1f)
                 pass(i);
         } else if (f.holder == i) {
@@ -261,9 +264,9 @@ void Game::matchStep(float dt) {
             const V3 goal = hoop(north, 1);
             to = {goal.x + 6 * sinf(time * .9f + i), 6.5f, goal.z + (north ? 6.f : -6.f)};
             const float d = fabsf(c.p.z - goal.z);
-            if (d < 13 && c.hold > .7f)
+            if (d < (c.team ? style.shoot : 13) && c.hold > .7f)
                 shoot(i);
-            else if (c.hold > 2.2f && rng.range() < dt * (c.team ? .5f : .9f))
+            else if (c.hold > 2.2f && rng.range() < dt * (c.team ? style.pass : .9f))
                 pass(i);
         } else if (side == c.team) {
             // Desmarque: por delante y por las bandas.
@@ -299,7 +302,7 @@ void Game::matchStep(float dt) {
             if (i != 0 && f.crew[i].team != h.team && f.crew[i].role && f.crew[i].cool <= 0 && (f.crew[i].p - h.p).len2() < sq(2))
                 thief = i;
         f.steal = thief >= 0 ? f.steal + dt : std::max(0.f, f.steal - dt * 2);
-        const float resist = f.holder == 0 ? 1.1f + .4f * save.help : h.team ? .9f : 1.2f + .3f * save.help;
+        const float resist = f.holder == 0 ? (style.resist + .2f) + .4f * save.help : h.team ? .9f : 1.2f + .3f * save.help;
         if (thief >= 0 && f.steal > resist) {
             f.crew[f.holder].cool = 1;
             if (f.holder == 0)
@@ -409,10 +412,15 @@ void Game::matchStep(float dt) {
 void Game::matchOver() {
     const int mine = flight.score[0], other = flight.score[1];
     const bool dare = flight.dare, friendly = flight.friendly;
+    const int league = flight.league;
     sound(Sound::Whistle);
     stopSport();
     if (dare) {
         dareDone(1, float(mine));
+        return;
+    }
+    if (league >= 0) {
+        leagueOver(league, mine, other);
         return;
     }
     const string score = std::to_string(mine) + " a " + std::to_string(other);

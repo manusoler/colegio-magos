@@ -640,6 +640,33 @@ void World::grounds() {
         }
         m.pose = {};
     }
+    // Marcador gigante de la liga, en la espalda de la grada.
+    {
+        Mesh& m = scene.piece(leagueBoard.flat(), 6);
+        m.pose = Pose{leagueBoard + Y * 3.5f}.yaw(PI * .5f);
+        m.box({0, 0, 0}, {8.6f, 5.2f, .16f}, gold, Oro);
+        m.box({0, 0, .04f}, {8.2f, 4.8f, .14f}, 0x2a1f66);
+        m.pose = {};
+        for (float s : {-1.f, 1.f})
+            glows.push_back({leagueBoard + V3{-.7f, 6.3f, s * 4}, 1.6f, flame});
+        lamps.push_back({leagueBoard + V3{-3, 4, 0}, 11, 0xffd08a, .7f});
+        spots.push_back({Kind::League, leagueBoard + X * -.4f, 0, 2.6f, 0});
+    }
+    // Escuela de trucos, en el centro del cercado.
+    {
+        Mesh& m = scene.piece(petYard.flat(), 3);
+        m.cylinder(petYard + Y * .12f, .8f, .24f, 0xd94f8a, 14);
+        m.cylinder(petYard + Y * .26f, .66f, .06f, cream, 14);
+        m.pose = Pose{petYard + Y * .4f}.pitch(-PI * .5f);
+        star(m, .45f, gold, Mate);
+        m.pose = {};
+        for (float s : {-1.f, 1.f})
+            m.rod(petYard + V3{s * 1.2f, 0, 0}, petYard + V3{s * 1.2f, 1.5f, 0}, .06f, .05f, wood, 6);
+        for (int i = 0; i < 6; i++)
+            m.tri(petYard + V3{-1.2f + i * .4f, 1.5f, 0}, petYard + V3{-.8f + i * .4f, 1.5f, 0}, petYard + V3{-1 + i * .4f, 1.15f, 0}, i % 2 ? 0x6fd8ff : 0xffc531);
+        post(petYard.flat(), .8f, 0, .5f);
+        spots.push_back({Kind::Trick, petYard, 0, 2.2f, 0});
+    }
     // Percha de la lechuza del correo.
     {
         Mesh& m = scene.piece(perch.flat(), 3);

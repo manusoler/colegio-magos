@@ -67,6 +67,21 @@ vector<uint8_t> Save::pack() const {
     put(daily, bought);
     daily.insert(daily.end(), mix.begin(), mix.end());
     w.block(10, daily);
+    vector<uint8_t> fun;
+    put(fun, uint32_t(season));
+    put(fun, uint32_t(duelWins));
+    put(fun, berryDay);
+    put(fun, owned);
+    for (int v : {round, cups, duel, snacks, int(berries), int(tricks & 255), int(tricks >> 8)})
+        fun.push_back(uint8_t(v));
+    fun.insert(fun.end(), leaguePoints.begin(), leaguePoints.end());
+    for (int v : leagueDiff) {
+        fun.push_back(uint8_t(v & 255));
+        fun.push_back(uint8_t(v >> 8 & 255));
+    }
+    fun.insert(fun.end(), love.begin(), love.end());
+    fun.insert(fun.end(), decor.begin(), decor.end());
+    w.block(11, fun);
     put(w.out, uint32_t(crc32(0, w.out.data(), uInt(w.out.size()))));
     return w.out;
 }
@@ -152,6 +167,28 @@ bool Save::unpack(const vector<uint8_t>& data) {
             std::copy(b + 29, b + 29 + potionCount, s.mix.begin());
             for (auto& v : s.mix)
                 v = v > 56 ? 0 : v;
+        } else if (tag == 11 && size >= size_t(23 + houseCount * 3 + petCount + decorSlots)) {
+            s.season = std::clamp(int(get(b)), 0, 999);
+            s.duelWins = std::clamp(int(get(b + 4)), 0, 9999);
+            s.berryDay = get(b + 8);
+            s.owned = get(b + 12);
+            s.round = std::min<int>(b[16], 6);
+            s.cups = std::min<int>(b[17], 99);
+            s.duel = std::min<int>(b[18], 6);
+            s.snacks = std::min<int>(b[19], 99);
+            s.berries = b[20];
+            s.tricks = uint16_t(b[21] | b[22] << 8);
+            const uint8_t* q = b + 23;
+            for (auto& v : s.leaguePoints)
+                v = std::min<uint8_t>(*q++, 18);
+            for (auto& v : s.leagueDiff) {
+                v = int16_t(q[0] | q[1] << 8);
+                q += 2;
+            }
+            for (auto& v : s.love)
+                v = std::min<uint8_t>(*q++, 60);
+            for (auto& v : s.decor)
+                v = *q < decorKinds ? *q++ : (q++, uint8_t(0));
         } else if (tag == 8 && size >= 4) {
             if (b[0] >= wandCount || b[1] >= capeCount || b[2] >= hatCount || b[3] >= broomCount)
                 return false;

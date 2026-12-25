@@ -28,10 +28,15 @@ V3 cartPlace(int day) {
 const V3 blockTops[blockCount] = {{-3, 1, 1.5f}, {0, 2, -.2f}, {3, 3, -1.9f}};
 const Entry entries[int(Place::Count)] = {{{0, 0, 24}, 0},       {{0, 0, 21}, 0},      {{-6.6f, 0, 5.6f}, 0}, {{0, 0, 9.8f}, 0},
                                           {{7, 0, 0}, PI * 1.5f}, {{0, 0, 12.6f}, 0},   {{0, 0, 6.6f}, 0},     {{0, 0, 7.4f}, 0},
-                                          {{0, 0, 17.6f}, 0},     {{0, 0, 5.6f}, 0}};
+                                          {{0, 0, 17.6f}, 0},     {{0, 0, 5.6f}, 0},     {{0, 0, 1.2f}, 0}};
 Place hop(Place from, Place to) {
     if (from == to)
         return to;
+    // A la habitación solo se entra por la sala común.
+    if (from == Place::Room)
+        return Place::Common;
+    if (to == Place::Room)
+        return from == Place::Common ? to : hop(from, Place::Common);
     // El patio y el vestíbulo reparten a los demás sitios; el salón da a los dos.
     auto outer = [](Place p) { return p == Place::Classroom || p == Place::Greenhouse || p == Place::Courtyard; };
     if (from == Place::Courtyard)
@@ -215,6 +220,9 @@ void World::create(Place where, When now) {
             break;
         case Place::Greenhouse:
             greenhouse();
+            break;
+        case Place::Room:
+            room_();
             break;
         default:
             courtyard();

@@ -228,6 +228,7 @@ bool Game::back() {
         case Page::Diary:
         case Page::Board:
         case Page::Letter:
+        case Page::Decor:
         case Page::Wardrobe:
             show(parent);
             break;
@@ -541,6 +542,12 @@ void Game::perform(Act a, int arg) {
         case Act::Follow:
             save.follow = save.follow == arg ? -1 : arg;
             dirty = true;
+            break;
+        case Act::Style:
+            cycle(decorTry, decorKinds);
+            break;
+        case Act::PlaceDecor:
+            placeDecor();
             break;
         case Act::Guide:
             show(Page::Play);
@@ -860,8 +867,13 @@ void Game::findTarget() {
         const float l = d.flat().len();
         if (l > s.reach || fabsf(d.y) > 1.6f)
             continue;
+        // A la mascota hay que mirarla de frente y sin correr, para que no estorbe.
+        if (s.kind == Kind::Pet && (run > .15f || dot(d.flat().unit(), fwd(yaw)) < .5f))
+            continue;
         // Entre varios, el que está delante.
         float score = l - dot(d.flat().unit(), fwd(yaw)) * .8f;
+        if (s.kind == Kind::Pet)
+            score += 2.5f;
         if (one && (s.p - mission).len2() < .04f)
             score -= 10;
         else if (two && (s.p - errand).len2() < .04f)
@@ -978,20 +990,7 @@ void Game::step(float dt) {
             }
         }
     }
-    // La mascota va detrás a su aire y, si se queda lejos, aparece de un salto.
-    if (save.pet) {
-        const V3 to = p - at(fwd(yaw) * 1.5f) + at(fwd(yaw).right() * .8f);
-        const V d = (to - petAt).flat();
-        if (d.len() > 14 || (ride != Ride::None && d.len() > 7))
-            petAt = to;
-        const float speed = ride != Ride::None ? 14 : d.len() > .7f ? std::min(7.f, d.len() * 3) : 0;
-        petRun = mix(petRun, sat(speed / 5), follow(8, dt));
-        if (d.len() > .1f && speed > 0) {
-            petAt += at(d.unit() * std::min(d.len(), speed * dt));
-            petYaw = lerpAngle(petYaw, d.dir(), follow(8, dt));
-        }
-        petAt.y = ride != Ride::None ? mix(petAt.y, p.y, follow(5, dt)) : world.ground(petAt.flat(), p.y);
-    }
+    petStep(dt);
     if (fireworks > 0) {
         const float old = fireworks;
         fireworks -= dt;

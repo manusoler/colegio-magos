@@ -10,10 +10,11 @@
 - Nunca borrar, sustituir ni subir `.firma/`.
 
 # Pasos
-1-5. Hecho: curso completo, encargos, retos y premios (1.0.0); día a día (1.1.0). Pendiente de probar en un móvil real.
+1-5. Hecho: curso completo, encargos, retos y premios (1.0.0); día a día (1.1.0); mascota, habitación, liga y duelos (1.2.0). Pendiente de probar en un móvil real.
 - `trama.cpp` es la historia, `encargos.cpp` los encargos y retos, `juegos.cpp` los minijuegos y `vuelo.cpp` la escoba, la barca y los partidos.
 - Las actividades se empiezan yendo a su sitio, nunca desde un menú: los carteles y la carta solo marcan el camino (`Game::guideTo`).
 - `dia.cpp`: pociones libres, carta diaria, carrito y monedas. El día sale del reloj del móvil; las pruebas lo fijan con `fixedDay`.
+- `aficion.cpp`: mascota, habitación, liga y duelos (bloque 11 del guardado).
 - `medir` usa un dibujante por software que varía un 20 % entre tandas: comparar versiones siempre intercaladas.
 - Sombreadores: nunca indexar listas con una variable. Con `lamp[i]` el emulador de Android se cerraba de forma intermitente.
 - Imágenes del README: `guia.sh`. Publicación: `.forgejo/workflows/publicar.yml` y `publicar.sh`. Commit y push al cerrar cada iteración.

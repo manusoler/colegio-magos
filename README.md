@@ -25,7 +25,7 @@
 
 Llegas en barca, al atardecer. Un farol parlanchín te hace cuatro preguntas y te propone una casa. A partir de ahí hay clases, pociones que remover, una escoba que domar y un cuadro de la luna que no está donde está por casualidad.
 
-El castillo se recorre a tu aire y **fallar nunca quita nada**: se vuelve a probar y la historia sigue. Todo cabe en un APK de menos de 4 MB.
+El castillo se recorre a tu aire y **fallar nunca quita nada**: se vuelve a probar y la historia sigue. Todo cabe en un APK de unos 4 MB.
 
 ## El curso
 
@@ -141,6 +141,35 @@ Nada de menús: se va al sitio y se hace. El humo, las lechuzas y los chismes de
       <img src="juego/guia/carrito2.jpg" width="100%" alt="El carrito de toldo a rayas de Canela, con ropa y golosinas en el mostrador"><br>
       <strong>El carrito de Canela</strong><br>
       Cada día para en un sitio y trae cosas distintas. Solo acepta monedas ganadas jugando.
+    </td>
+  </tr>
+</table>
+
+## Tu vida en el castillo
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="juego/guia/truco.jpg" width="100%" alt="Un gato naranja salta en el cercado junto a su dueña"><br>
+      <strong>Una mascota que crece</strong><br>
+      Acaríciala donde estés y dale bayas del invernadero. Aprende trucos con Roble y olfatea los cromos cercanos.
+    </td>
+    <td width="50%" valign="top">
+      <img src="juego/guia/cuarto1.jpg" width="100%" alt="Una habitación con cama de nube, alfombra de estrella y estantería de trofeos"><br>
+      <strong>Tu propia habitación</strong><br>
+      Tras una puerta de la sala común. Acércate a un hueco, prueba cómo queda y decide. Los trofeos llegan solos a la estantería.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="juego/guia/marcador.jpg" width="100%" alt="Marcador gigante con la clasificación de las cuatro casas"><br>
+      <strong>Liga de vuelo</strong><br>
+      Seis jornadas por temporada, cada casa con su manera de jugar y la clasificación pintada junto al campo.
+    </td>
+    <td valign="top">
+      <img src="juego/guia/duelo.jpg" width="100%" alt="La tarima de duelos en el Gran Salón"><br>
+      <strong>Club de duelos</strong><br>
+      Seis rivales te esperan en la tarima del Gran Salón. Gana quien dibuja antes tres hechizos; perder solo da risa.
     </td>
   </tr>
 </table>

@@ -4,7 +4,7 @@
 #include "mundo.h"
 namespace magos {
 enum class Page { Home, Create, Name, Play, Quiz, Houses, Trace, Pause, Album, Options, Confirm,
-                  Wands, Brew, Dance, Simon, Jokes, Diary, Board, Letter, Wardrobe, Ending, Result };
+                  Wands, Brew, Dance, Simon, Jokes, Diary, Board, Letter, Decor, Wardrobe, Ending, Result };
 enum class Act {
     None,
     Continue,
@@ -53,7 +53,9 @@ enum class Act {
     Broom,
     Pet,
     Page,
-    Guide
+    Guide,
+    Style,
+    PlaceDecor
 };
 enum class Sound : uint8_t { Click, Step, Jump, Land, Door, Talk, Spark, Good, Bad, Card, Fanfare, Bell, Light, Join, Boom, Note, Whistle, Bubble, Hiccup };
 // Mismo orden que en Colegio.java.
@@ -110,7 +112,7 @@ constexpr V3 boatStart{-162, lakeLevel, 188};
 constexpr int shapeCount = 6, starShape = 2, liftShape = 3, keyShape = 4, shieldShape = 5;
 vector<V> spellShape(int shape);
 // Para qué se dibuja: decide qué pasa al terminar.
-enum class Why { Lesson, Practice, Torch, LearnLift, LearnKey, LearnShield, Block, Lock, Shadow, Exam, Duel, Boo, Sprint };
+enum class Why { Lesson, Practice, Torch, LearnLift, LearnKey, LearnShield, Block, Lock, Shadow, Exam, Duel, Boo, Sprint, Trick, Club };
 struct Trace {
     int shape = 0;
     Why why = Why::Lesson;
@@ -164,14 +166,17 @@ struct Potion {
 };
 extern const Potion potions[Save::potionCount];
 // Tareas de la carta diaria. Los valores se guardan: las nuevas, al final.
-enum class TaskKind : uint8_t { Potion, Laugh, Talk, Jump, Medal, Rings, Goals, Hide, Places, Song, Dance, Feathers };
+enum class TaskKind : uint8_t { Potion, Laugh, Talk, Jump, Medal, Rings, Goals, Hide, Places, Song, Dance, Feathers, Pet, Duel, League };
 struct Task {
     const char* text;
     int count;
     Stage from;
     int guide;
 };
-constexpr int taskKinds = 12, goodCount = 11;
+constexpr int taskKinds = 15, goodCount = 12;
+constexpr int leagueRounds = 6, duelRanks = 6;
+extern const char* const slotNames[decorSlots];
+extern const char* const decorNames[decorSlots][decorKinds];
 extern const Task tasks[taskKinds];
 struct Good {
     Act what;
@@ -203,6 +208,7 @@ struct Flyer {
 struct Flight {
     Sport sport = Sport::None;
     bool dare = false, friendly = false;
+    int league = -1; // Casa rival en un partido de liga.
     // Aros.
     vector<Entry> rings;
     int ring = 0;
@@ -326,6 +332,14 @@ struct Game {
     float potBoil = 0, potionLeft = 0, potionTime = 100, hiccup = 0;
     int potion = 0;
     uint32_t laughed = 0;       // Quién se ha reído ya con esta poción.
+    // Afición (aficion.cpp).
+    float petIdle = 0, petBusy = 0, petRest = 0, petTrickTime = 0, sniff = 0, sniffWait = 5;
+    int petTrick = -1;
+    bool petGo = false;
+    V sniffDir{};
+    int decorSlot = 0, decorTry = 0;
+    array<int, 2> club{};
+    int clubHelp = 0, duelFx = -1;
     float owlDown = 0, coinTime = 0;
     int coinGain = 0;
     // Resultado de un reto.
@@ -421,6 +435,34 @@ struct Game {
     bool gossip(int who);
     void askDare(int i);
     void dailyThings(float t, const std::function<void(V3, float, Color)>& glow, const std::function<void(V3, float)>& shadow);
+    // Afición (aficion.cpp).
+    struct Manner {
+        float speed, resist, keeper, shoot, pass, miss;
+    };
+    bool knowsTrick(int k) const;
+    float petSize() const;
+    void petStep(float dt);
+    void petTouch();
+    bool berryReady(int i) const;
+    void takeBerry(int i);
+    void petSchool();
+    void learnTrick(int k);
+    bool ownsDecor(int slot, int kind) const;
+    static int decorPrice(int kind);
+    int decorShown(int slot) const;
+    void placeDecor();
+    void readTrophies();
+    array<int, houseCount> table_() const;
+    int leagueRival() const;
+    void askLeague();
+    float rivalSkill() const;
+    Manner rivalManner() const;
+    void leagueOver(int rival, int mine, int other);
+    int duelRival() const;
+    void askDuel();
+    void nextSpell();
+    void clubPoint(bool mine);
+    void hobbyThings(float t, const std::function<void(V3, float, Color)>& glow, const std::function<void(V3, float)>& shadow);
     // Minijuegos (juegos.cpp).
     void openBrew(int recipe, bool dare = false);
     void brewStep(float dt);
@@ -441,7 +483,7 @@ struct Game {
     // Vuelo y barca (vuelo.cpp).
     void startRings(bool lesson, bool dare = false);
     void startShots(bool dare = false);
-    void startMatch(bool friendly = false);
+    void startMatch(bool friendly = false, int league = -1);
     void rideStep(float dt);
     void sportStep(float dt);
     void matchStep(float dt);

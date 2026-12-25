@@ -309,6 +309,13 @@ void Game::startCourse() {
     save.day = save.paid = save.bought = 0;
     save.did = {};
     save.mix = {};
+    save.season = save.round = save.cups = save.duel = save.duelWins = save.snacks = 0;
+    save.leaguePoints = {};
+    save.leagueDiff = {};
+    save.love = {};
+    save.tricks = 0;
+    save.berryDay = save.berries = save.owned = 0;
+    save.decor = {};
     potionLeft = 0;
     carried.clear();
     pot.clear();
@@ -372,6 +379,9 @@ void Game::openTrace(int shape, Why why, int arg, float limit) {
             break;
         case Why::Boo:
             trace.word = "Un rayo... ¡y buuu!";
+            break;
+        case Why::Trick:
+            trace.word = "Dibuja el truco para tu mascota";
             break;
         case Why::Exam:
         case Why::Sprint:
@@ -460,6 +470,10 @@ void Game::traceStep(float dt) {
     if (t.won <= 0) {
         if (t.limit > 0 && (t.clock += dt) > t.limit) {
             // Se acabó el tiempo: susto, risa y otra oportunidad con más margen.
+            if (t.why == Why::Club) {
+                clubPoint(false);
+                return;
+            }
             t.clock = 0;
             t.limit += 4;
             t.misses++;
@@ -585,6 +599,12 @@ void Game::traceDone() {
             sound(Sound::Boom);
             say({{Ghost, "¡AAAAH! ¡Qué susto! ¡Casi me muero!"}, {Nobody, "Silencio. Hipólito espera. Nada. Ni un hipo."}, {Ghost, "¡Se me ha pasado! ¡Ciento doce años! Oye... ¿y ese pequeñín?"}, {Nobody, "Del susto se le ha caído un hipo con patas. Te mira. ¡Hip!"}},
                 [this] { sideWon(6); });
+            break;
+        case Why::Trick:
+            learnTrick(arg);
+            break;
+        case Why::Club:
+            clubPoint(true);
             break;
         case Why::Sprint:
             if (++sprint < 4)

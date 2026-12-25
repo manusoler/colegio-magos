@@ -307,8 +307,8 @@ class Paint {
         if (g.target >= 0 && g.target < int(g.world.spots.size())) {
             const auto& t = g.world.spots[g.target];
             const char* verbs[] = {"Hablar", "Entrar", g.save.light ? "Encender" : "Mirar", "Sentarte", "Hablar", "Mirar", "Dormir", "Vestirte", "Mirar",
-                                   "Atrapar", "Leer", g.past(Stage::Lift) ? "Levitar" : "Mirar", "Abrir", "Dar comida", "Cantar", "Mirar", "Mirar", "¡Jugar!", "Mirar", "Coger", "Comprar", "Leer"};
-            static_assert(sizeof(verbs) / sizeof(*verbs) == size_t(Kind::Mail) + 1, "Un verbo por cada cosa");
+                                   "Atrapar", "Leer", g.past(Stage::Lift) ? "Levitar" : "Mirar", "Abrir", "Dar comida", "Cantar", "Mirar", "Mirar", "¡Jugar!", "Mirar", "Coger", "Comprar", "Leer", "Coger", "Entrenar", "Decorar", "Mirar", "Jugar", "¡Duelo!", "Acariciar"};
+            static_assert(sizeof(verbs) / sizeof(*verbs) == size_t(Kind::Pet) + 1, "Un verbo por cada cosa");
             const char* verb = verbs[int(t.kind)];
             if (t.kind == Kind::Door && (t.id == int(Place::Courtyard) || (g.world.inside && g.world.place != Place::Lobby && g.world.place != Place::Hall)))
                 verb = "Salir";
@@ -328,6 +328,13 @@ class Paint {
                 verb = g.sold(k) ? "Ya es tuyo" : "Comprar";
                 what = g.goodName(k) + (g.sold(k) ? "" : ": " + std::to_string(goods[k].price) + " monedas");
             }
+            else if (t.kind == Kind::Slot)
+                what = slotNames[t.id];
+            else if (t.kind == Kind::Pet) {
+                verb = g.save.snacks > 0 && g.save.love[size_t(g.save.pet)] < 60 ? "Dar baya" : "Acariciar";
+                what = petNames[g.save.pet];
+            } else if (t.kind == Kind::Berry)
+                what = g.berryReady(t.id) ? "Bayas brillantes" : "Aún verdes";
             if (!what.empty()) {
                 const float ww = std::min(430.f, width(what.c_str(), 27) + 44), wx = s.R - 38 - ww * .5f;
                 round(wx, s.B - 300, ww, 46, 22, panelLow, 225);
@@ -653,6 +660,9 @@ void Game::interface() {
             break;
         case Page::Letter:
             d.parchment();
+            break;
+        case Page::Decor:
+            d.decorate();
             break;
         case Page::Wardrobe:
             d.wardrobe();

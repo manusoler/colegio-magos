@@ -365,6 +365,65 @@ int main(int argc, char** argv) {
     g->perform(Act::Diary, 0);
     g->perform(Act::Page, chapterCount + 1);
     shot("recetario");
+    // ---- Afición ----
+    g->show(Page::Play);
+    g->potionLeft = 0;
+    g->save.pet = 1;
+    g->save.love = {0, 34, 10, 10, 10};
+    g->save.tricks = 0x1ff;
+    g->save.snacks = 4;
+    stage(Stage::End, Place::Greenhouse, {-5.6f, 0, 6.2f}, -.95f, .3f);
+    shot("bayas");
+    stage(Stage::End, Place::Courtyard, petYard + V3{2.4f, 0, 2.4f}, -.35f, .3f);
+    shot("trucos");
+    g->petAt = g->p + V3{-1, 0, -1.4f};
+    g->yaw = (g->petAt - g->p).flat().dir();
+    settle(*g, .1f);
+    shot("mimos");
+    g->petTouch();
+    g->petTrick = 1;
+    g->petTrickTime = 0;
+    settle(*g, .55f);
+    g->noticeTime = 0;
+    shot("truco");
+    g->save.leaguePoints = {7, 4, 10, 2};
+    g->save.leagueDiff = {40, -20, 60, -80};
+    g->save.round = 4;
+    stage(Stage::End, Place::Courtyard, leagueBoard + V3{-6.5f, 0, 5.4f}, PI * .5f - .1f, .02f);
+    shot("marcador");
+    g->save.pet = 0;
+    stage(Stage::End, Place::Hall, {-1.2f, .3f, -4.6f}, .05f, .12f);
+    shot("duelo");
+    g->club = {2, 1};
+    g->duelFx = 0;
+    g->nextSpell();
+    settle(*g, 3);
+    shot("duelo2");
+    g->show(Page::Play);
+    g->save.pet = 1;
+    g->duelFx = -1;
+    g->save.cups = 2;
+    g->save.duel = duelRanks;
+    stage(Stage::End, Place::Common, {-2.4f, 0, 3.6f}, PI + .35f, .12f);
+    shot("puerta-cuarto");
+    for (int k = 0; k < decorKinds; k++) {
+        g->save.decor.fill(uint8_t(k));
+        stage(Stage::End, Place::Room, {1.4f, 0, .9f}, -.45f, .25f);
+        shot(("cuarto" + std::to_string(k)).c_str());
+    }
+    g->save.decor = {1, 3, 2, 3, 1, 1};
+    stage(Stage::End, Place::Room, {1, 0, .8f}, -PI * .5f, .15f);
+    shot("trofeos");
+    for (int i = 0; i < decorSlots; i++) {
+        stage(Stage::End, Place::Room, {0, 0, 2}, 0, .2f);
+        g->save.coins = 84;
+        g->parent = Page::Play;
+        g->decorSlot = i;
+        g->decorTry = 2;
+        g->show(Page::Decor);
+        settle(*g, .3f);
+        shot(("decorar" + std::to_string(i)).c_str());
+    }
     g->resultTitle = dares[0].title;
     g->resultText = "Has tardado 66.2 segundos";
     g->resultMedal = 3;

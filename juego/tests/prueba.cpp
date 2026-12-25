@@ -890,6 +890,136 @@ static void extras() {
     printf("Encargos, retos y cromos completos en %.1f minutos\n", a.played / 60);
 }
 // Pociones libres, carta de la lechuza y carrito, siempre yendo al sitio.
+// Mascota, habitación, duelos y liga, jugados con toques en su sitio.
+static void hobbyTests() {
+    Save s;
+    s.started = true;
+    s.stage = Stage::End;
+    s.light = true;
+    s.who.look.house = 1;
+    s.pet = 1;
+    s.paid = 7;
+    s.day = 20811;
+    s.place = 0;
+    s.coins = 60;
+    Player a(1.f / 60, s.pack());
+    auto& g = a.g;
+    a.wait(.2f);
+    a.tap(Act::Continue);
+    a.arrive();
+    auto quiet = [&] { // Sin recados que paguen monedas a mitad de una cuenta.
+        g->save.day = uint32_t(g->today);
+        g->save.paid = 7;
+    };
+    quiet();
+    // Bayas: dos por maceta y día.
+    a.leaveTo(Place::Greenhouse);
+    for (int i = 0; i < berryCount; i++) {
+        a.act(Kind::Berry, i);
+        CHECK(g->save.snacks == 2 * i + 2, "la maceta %d no da bayas: %d", i, g->save.snacks);
+    }
+    a.act(Kind::Berry, 0);
+    CHECK(g->save.snacks == 6, "una maceta da bayas dos veces el mismo día");
+    g->today++;
+    CHECK(g->berryReady(0), "las bayas no vuelven a crecer");
+    quiet();
+    // Caricias, crecimiento y trucos.
+    const float small = g->petSize();
+    a.leaveTo(Place::Courtyard);
+    a.walk({6, 0, 40}, 1);
+    for (int i = 0; i < 2; i++) {
+        a.wait(2);
+        a.act(Kind::Pet, 1);
+    }
+    CHECK(g->save.love[1] == 8 && g->save.snacks == 4 && g->petSize() > small, "la mascota no crece: %d, %d", g->save.love[1], g->save.snacks);
+    for (int k = 0; k < 3; k++) {
+        a.act(Kind::Trick, 0);
+        a.talk();
+        if (k)
+            CHECK(g->page == Page::Play && !g->knowsTrick(k), "aprende el truco %d sin cariño", k);
+        g->save.love[1] = 40;
+        if (g->page != Page::Trace) {
+            a.act(Kind::Trick, 0);
+            a.talk();
+        }
+        a.draw(8, 1.7f);
+        a.wait(.3f);
+        CHECK(g->knowsTrick(k), "no aprende el truco %d", k);
+        g->save.love[1] = k == 0 ? 8 : 20;
+    }
+    // Habitación: probar no cuesta, poner sí, y lo que falta no se fía.
+    a.leaveTo(Place::Common);
+    a.leaveTo(Place::Room);
+    for (int i = 0; i < decorSlots; i++) {
+        g->save.coins = 20;
+        quiet();
+        a.act(Kind::Slot, i);
+        CHECK(g->page == Page::Decor && g->decorSlot == i, "no se abre el hueco %d", i);
+        a.tap(Act::Style, 1);
+        CHECK(g->save.coins == 20 && !g->save.decor[size_t(i)], "probar cambia la habitación");
+        a.tap(Act::PlaceDecor);
+        CHECK(g->page == Page::Play && !g->save.coins && g->save.decor[size_t(i)] == 1 && g->ownsDecor(i, 1), "no se coloca el hueco %d", i);
+        a.act(Kind::Slot, i);
+        a.tap(Act::Style, 1);
+        g->perform(Act::PlaceDecor, 0);
+        CHECK(g->page == Page::Decor && g->save.decor[size_t(i)] == 1 && !g->ownsDecor(i, 2), "se compra sin monedas");
+        a.tap(Act::Back);
+    }
+    a.act(Kind::Trophies, 0);
+    CHECK(g->dialog(), "la estantería no dice nada");
+    a.talk();
+    a.reopen();
+    CHECK(g->world.place == Place::Room && g->save.decor[0] == 1 && g->save.tricks == 7 && g->save.love[1] == 20, "se pierde la afición al reabrir");
+    // Torneo de duelos: los seis rivales, y una derrota sin castigo.
+    a.leaveTo(Place::Hall);
+    quiet();
+    const int coins = g->save.coins;
+    a.act(Kind::Duel, 0);
+    a.talk();
+    CHECK(g->page == Page::Trace && g->trace.why == Why::Club, "no empieza el duelo");
+    for (float t = 0; g->page == Page::Trace; t += a.dt) {
+        CHECK(t < 120, "un duelo sin tocar nada no termina");
+        a.tick();
+    }
+    a.talk();
+    CHECK(g->save.duel == 0 && g->save.coins == coins + 3 && g->potionLeft > 0, "perder un duelo no sale como debe");
+    for (int i = 0; i < duelRanks + 1; i++) {
+        a.act(Kind::Duel, 0);
+        a.talk();
+        while (g->page == Page::Trace)
+            a.draw(8, 1.7f);
+        a.talk();
+        CHECK(g->save.duelWins == i + 1 && g->save.duel == std::min(i + 1, duelRanks), "duelo %d mal contado: %d, %d", i, g->save.duelWins, g->save.duel);
+    }
+    // Una temporada y el comienzo de otra. Contra cada casa se juega dos veces.
+    a.leaveTo(Place::Courtyard);
+    array<int, houseCount> met{};
+    for (int i = 0; i < leagueRounds; i++) {
+        quiet();
+        a.act(Kind::League, 0);
+        a.talk();
+        CHECK(g->flight.sport == Sport::Match && g->flight.league >= 0 && g->flight.league != 1, "no empieza la jornada %d", i);
+        met[size_t(g->flight.league)]++;
+        a.sport();
+        const int mine = g->flight.score[0], other = g->flight.score[1];
+        a.talk();
+        CHECK(g->save.round == i + 1, "la jornada %d no cuenta (%d a %d)", i, mine, other);
+        int sum = 0, diff = 0;
+        for (int k = 0; k < houseCount; k++) {
+            sum += g->save.leaguePoints[size_t(k)];
+            diff += g->save.leagueDiff[size_t(k)];
+        }
+        CHECK(sum >= 4 * (i + 1) && sum <= 6 * (i + 1) && !diff, "la clasificación no cuadra: %d puntos, %d", sum, diff);
+    }
+    CHECK(met[0] == 2 && met[2] == 2 && met[3] == 2, "calendario desigual");
+    printf("Liga: %d %d %d %d puntos, %d copas\n", g->save.leaguePoints[0], g->save.leaguePoints[1], g->save.leaguePoints[2], g->save.leaguePoints[3], g->save.cups);
+    CHECK(g->save.cups == (g->table_()[0] == 1), "la copa no va a quien gana");
+    a.reopen();
+    a.act(Kind::League, 0);
+    a.talk();
+    CHECK(g->save.season == 1 && g->save.round == 0 && g->flight.league >= 0, "no empieza otra temporada");
+    printf("Mascota, habitación, duelos y liga en %.1f minutos\n", a.played / 60);
+}
 static void dailyTests() {
     // Todas las mezclas dan algo y las veinte pociones se pueden descubrir.
     uint32_t all = 0;
@@ -934,6 +1064,7 @@ static void dailyTests() {
     CHECK(g->potionsKnown() == Save::potionCount && g->save.coins >= 60 + 50, "monedas de las pociones: %d", g->save.coins);
     a.leaveTo(Place::Lobby); // Se sale con el efecto puesto.
     CHECK(g->potionLeft > 0, "la poción se pasa al salir");
+    g->save.pet = 1;
     // Un mes de cartas: cada tarea se puede cumplir yendo a su sitio.
     uint32_t seen = 0;
     for (int day = 0; day < 30 && seen != (1u << taskKinds) - 1; day++) {
@@ -1001,6 +1132,17 @@ static void dailyTests() {
                     CHECK(g->errand(to), "no hay flecha a las plumas");
                     a.walk({to.x, 0, to.z}, 1.2f);
                     a.wait(.1f);
+                } else if (kind == TaskKind::Pet) {
+                    a.leaveTo(Place::Courtyard);
+                    a.walk({6, 0, 40}, 1);
+                    a.wait(2);
+                    a.act(Kind::Pet, 1);
+                } else if (kind == TaskKind::Duel) {
+                    a.leaveTo(Place::Hall);
+                    a.act(Kind::Duel, 0);
+                } else if (kind == TaskKind::League) {
+                    a.leaveTo(Place::Courtyard);
+                    a.act(Kind::League, 0);
                 } else {
                     a.leaveTo(darePlaces[tasks[k].guide].place);
                     a.act(Kind::Dare, tasks[k].guide);
@@ -1241,6 +1383,8 @@ int main(int argc, char** argv) {
         extras();
     if (on("diario"))
         dailyTests();
+    if (on("aficion"))
+        hobbyTests();
     if (on("azar"))
         for (unsigned i = 1; i <= 12; i++)
             monkey(i * 7919, 4);

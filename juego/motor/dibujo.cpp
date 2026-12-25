@@ -19,6 +19,18 @@ void Game::draw(float t) {
         camera.fov = 44;
         camera.offset = -.42f;
     }
+    const bool decorating = page == Page::Decor;
+    if (decorating) {
+        // De frente al hueco que se está decorando, desde el lado contrario del cuarto.
+        const V3 q = decorPlaces[decorSlot];
+        const V away = (V{0, .6f} - q.flat()).len() < 1.5f ? V{0, 1} : (V{0, .6f} - q.flat()).unit();
+        camera.p = at(q.flat() + away * 4.6f, decorSlot == 1 ? 3.9f : 2.9f);
+        camera.p.x = std::clamp(camera.p.x, -4.5f, 4.5f);
+        camera.p.z = std::clamp(camera.p.z, -4.f, 4.f);
+        camera.aim = q + Y * (decorSlot == 3 ? 2.2f : decorSlot == 1 ? 0 : .7f);
+        camera.fov = 60;
+        camera.offset = 0;
+    }
     const V3 right = camera.right(), front = camera.front(), up = cross(right, front);
     auto glow = [&](V3 at, float r, Color c) {
         const V3 x = right * r, y = up * r;
@@ -82,7 +94,7 @@ void Game::draw(float t) {
         m.pose = keep;
     };
     // Quien juega.
-    if (!home && (making || camDist > 1.1f)) {
+    if (!home && !decorating && (making || camDist > 1.1f)) {
         Motion a;
         a.phase = phase;
         a.run = making ? 0 : run;
@@ -136,6 +148,13 @@ void Game::draw(float t) {
             shadow(ride == Ride::Broom ? at(p.flat(), p.y) : p, ride == Ride::Broom ? 1.1f : .72f);
         if (save.pet && !making && ride != Ride::Boat) {
             m.pose = Pose{petAt + Y * (ride == Ride::Broom ? .5f + .2f * sinf(t * 3) : 0)}.yaw(petYaw);
+            m.pose = m.pose.scaled(petSize());
+            if (petTrick >= 0) {
+                const float k = sat(petTrickTime / 1.2f), hop = sinf(k * PI);
+                m.pose = petTrick == 0 ? m.pose.moved(Y * (.35f + 1.2f * hop)).pitch(TAU * smooth(k)).moved(Y * -.35f) :
+                         petTrick == 1 ? m.pose.moved(Y * (1.3f * fabsf(sinf(k * PI * 3)))) :
+                                         m.pose.moved(Y * (.3f * hop)).yaw(TAU * 3 * smooth(k));
+            }
             pet(m, save.pet, t, petRun);
             m.pose = {};
             shadow(petAt, .4f);
@@ -362,6 +381,7 @@ void Game::things(float t, const std::function<void(V3, float, Color)>& glow, co
         glow(it.p + Y * .4f, it.kind == 4 ? 1.6f : 1, 0xa26bff);
     }
     dailyThings(t, glow, shadow);
+    hobbyThings(t, glow, shadow);
     if (world.place == Place::Passage) {
         for (int i = 0; i < blockCount; i++) {
             const Spot* s = world.find(Kind::Block, i);

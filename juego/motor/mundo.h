@@ -5,9 +5,9 @@ namespace magos {
 // Una unidad es un metro. X va al este, Y arriba y Z al sur. El frente local es -Z.
 constexpr float bodyRadius = .36f, bodyHeight = 1.75f, stepHeight = .5f;
 // El orden es parte del guardado. Patio, lago, bosque y estadio son una sola zona exterior.
-enum class Place : int { Courtyard, Hall, Classroom, Lobby, Dungeon, Library, Common, Tower, Passage, Greenhouse, Count };
+enum class Place : int { Courtyard, Hall, Classroom, Lobby, Dungeon, Library, Common, Tower, Passage, Greenhouse, Room, Count };
 constexpr const char* placeNames[] = {"Patio de Torrealba", "Gran Salón", "Aula de Encantamientos", "Vestíbulo de las Escaleras", "Aula de Pociones",
-                                      "Biblioteca", "Sala común", "Torre de Astronomía", "Pasadizo secreto", "Invernadero"};
+                                      "Biblioteca", "Sala común", "Torre de Astronomía", "Pasadizo secreto", "Invernadero", "Tu habitación"};
 V3 wispPlace(int i); // Fuegos fatuos del bosque.
 // La puerta por la que se va de un sitio a otro.
 Place hop(Place from, Place to);
@@ -43,7 +43,7 @@ struct Solid {
     V push(V point, float r) const;
 };
 enum class Kind : int { Person, Door, Torch, Seat, Farol, Wands, Bed, Wardrobe, Frame, Pixie, Book, Block, Chest, Beast, Plants, Scope, Board,
-                        Dare, Cauldron, Shelf, Cart, Mail };
+                        Dare, Cauldron, Shelf, Cart, Mail, Berry, Trick, Slot, Trophies, League, Duel, Pet };
 enum Who : int { Nobody, Brezo, Candil, Nora, Leo, Iria, Bruno, Pilar, TheFarol, Zarza, Rayo, Tomo, Roble, Sauce, Guardian, Ghost, Portrait, Canela, WhoCount };
 constexpr const char* whoNames[] = {"", "Directora Brezo", "Profesor Candil", "Nora", "Leo", "Iria", "Bruno",
                                     "Pilar, la jardinera", "El Farol", "Profesora Zarza", "Capitana Rayo", "Don Tomo", "Roble, guardabosques",
@@ -57,6 +57,11 @@ struct DareSpot {
 // Cada reto se juega donde está su objeto.
 extern const DareSpot darePlaces[dareSpots];
 constexpr V3 oldPot{4.4f, 0, 2.6f}, perch{-7.6f, 0, 17};
+// Bayas para la mascota, escuela de trucos, marcador de la liga y tarima de duelos.
+constexpr int berryCount = 3, decorSlots = 6, decorKinds = 4;
+constexpr V3 berryPlaces[berryCount] = {{-7.8f, 0, 4.4f}, {0, 0, 1.6f}, {7.8f, 0, 4.4f}};
+constexpr V3 petYard{-46, 0, 150}, leagueBoard{31.4f, 0, 130}, duelPlace{0, .3f, -7.2f}, shelfPlace{-4.62f, 0, .6f};
+constexpr V3 decorPlaces[decorSlots] = {{-3.6f, 0, -2.6f}, {0, 0, -.4f}, {3.6f, 0, -2.9f}, {0, 0, -3.6f}, {4.2f, 0, 2.6f}, {-4.2f, 0, 3.4f}};
 // El carrito cambia de sitio cada día.
 V3 cartPlace(int day);
 inline V3 cartSlot(int day, int slot) { return cartPlace(day) + V3{(slot - 1.5f) * 1.15f, 0, .55f}; }
@@ -155,5 +160,6 @@ struct World {
     void observatory();
     void passage();
     void greenhouse();
+    void room_();
 };
 } // namespace magos

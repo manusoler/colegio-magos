@@ -343,6 +343,17 @@
         button(Act::Back, cx, cy + 246, 300, 72, "Guardar", true, 0, 32);
         purse(s.R - 24, s.T + 40);
     }
+    // Se prueba en el propio cuarto: detrás se ve cómo queda.
+    void decorate() {
+        const int k = g.decorTry, price = Game::decorPrice(k);
+        const bool mine = g.ownsDecor(g.decorSlot, k), rich = g.save.coins >= price;
+        const float w = std::min(960.f, s.R - s.L - 60), y = s.B - 92;
+        panel(cx, y, w, 156, 34);
+        arrows(Act::Style, cx - w * .5f + 250, y + 14, 440, slotNames[g.decorSlot], decorNames[g.decorSlot][k], 0, false);
+        button(Act::PlaceDecor, cx + w * .5f - 230, y + 18, 300, 78, mine ? "Poner" : rich ? "Comprar: " + std::to_string(price) : "Faltan " + std::to_string(price - g.save.coins), mine || rich, 0, 30);
+        leave();
+        purse(s.R - 24, s.T + 40);
+    }
     // Recetario de pociones libres.
     void recipesPage(float w, float l) {
         pager(cy - 286, chapterCount + 2, "Pociones: " + std::to_string(g.potionsKnown()) + " de " + std::to_string(Save::potionCount));

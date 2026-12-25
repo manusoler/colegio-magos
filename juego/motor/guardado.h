@@ -30,7 +30,7 @@ struct Save {
     array<uint8_t, dareCount> medals{}; // 0 nada, 1 bronce, 2 plata y 3 oro.
     int pet = 0, follow = -1;           // Mascota, y encargo que señala la guía.
     // Día a día: monedas, carta de la lechuza, compras y pociones descubiertas.
-    static constexpr int taskCount = 3, potionCount = 20, guideCount = 12;
+    static constexpr int taskCount = 3, potionCount = 20, guideCount = 15;
     int coins = 0;
     uint32_t day = 0;                    // Día de la última carta abierta.
     int guide = -1;                      // Lugar que señala la guía, elegido en un cartel o en la carta.
@@ -39,6 +39,14 @@ struct Save {
     array<uint32_t, taskCount> did{};
     uint32_t bought = 0;
     array<uint8_t, potionCount> mix{};   // Mezcla con la que salió cada poción, más uno.
+    // Afición: liga, duelos, mascotas y habitación.
+    int season = 0, round = 0, cups = 0, duel = 0, duelWins = 0, snacks = 0;
+    array<uint8_t, houseCount> leaguePoints{};
+    array<int16_t, houseCount> leagueDiff{};
+    array<uint8_t, petCount> love{};
+    uint16_t tricks = 0;                 // Tres por mascota.
+    uint32_t berryDay = 0, berries = 0, owned = 0;
+    array<uint8_t, 6> decor{};
     bool light = false; // Ya sabe el hechizo Candela.
     bool music = true, sound = true, invert = false;
     int turn = 1; // Velocidad de la cámara: 0, 1 o 2.

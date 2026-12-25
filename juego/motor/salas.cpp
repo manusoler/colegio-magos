@@ -132,6 +132,23 @@ void World::hall() {
         spots.push_back({Kind::Seat, {x + in * 2.1f, 0, 1}, in > 0 ? -PI * .5f : PI * .5f, 2.2f, h});
         spots.back().arrive = {x + in * 1.35f, 0, 1};
     }
+    // Tarima del club de duelos, en el pasillo central.
+    if (when.step > stepOf(Stage::Shield)) {
+        Mesh& m = scene.piece({0, -5}, 6);
+        m.box({0, .15f, -5}, {4, .3f, 6.8f}, 0x3a2f8a, Madera);
+        m.box({0, .305f, -5}, {3.6f, .02f, 6.4f}, 0x5744b8);
+        for (float s : {-1.f, 1.f})
+            m.box({0, .31f, -5 + s * 2.2f}, {2.6f, .025f, .16f}, gold, Oro);
+        for (int i = 0; i < 4; i++) {
+            const V3 q{i % 2 ? 1.85f : -1.85f, .3f, i < 2 ? -8.2f : -1.8f};
+            m.rod(q, q + Y * .8f, .09f, .07f, gold, 6, Oro);
+            m.ball(q + Y * .95f, {.14f, .16f, .14f}, spark, 7, 5, Luz);
+            glows.push_back({q + Y * .95f, .8f, spark});
+        }
+        floor({-2, -8.4f}, {2, -1.6f}, .3f, .3f);
+        spots.push_back({Kind::Duel, duelPlace, PI, 3, 0});
+        post(duelPlace.flat(), .45f, 0, 2);
+    }
     for (int i = 0; i < 40; i++) {
         const float t = i * .618034f;
         floating.push_back({-10.5f + 21 * (t - floorf(t)), 6.4f + 3.4f * fmodf(i * .37f, 1), -20 + i * 1.02f});

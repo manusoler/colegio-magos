@@ -35,12 +35,15 @@ const Task tasks[taskKinds] = {
     {"Visita tres lugares del castillo", 3, Stage::ToClass, -1},
     {"Canta en el invernadero", 1, Stage::Match2, 5},
     {"Baila junto a la gramola del Gran Salón", 1, Stage::Book, 2},
-    {"Recoge las seis plumas de la lechuza", 6, Stage::ToClass, 11}};
+    {"Recoge las seis plumas de la lechuza", 6, Stage::ToClass, 11},
+    {"Mima tres veces a tu mascota", 3, Stage::ToClass, -1},
+    {"Gana un duelo en el Gran Salón", 1, Stage::Match2, 13},
+    {"Juega una jornada de la liga", 1, Stage::Dance, 12}};
 const Good goods[goodCount] = {{Act::Cape, 7, 40}, {Act::Hat, 5, 45}, {Act::Broom, 5, 60}, {Act::Cape, 8, 40}, {Act::Hat, 6, 55}, {Act::Cape, 9, 50},
-                               {Act::Broom, 6, 80}, {Act::Hat, 7, 60}, {Act::None, 0, 8}, {Act::None, 1, 6}, {Act::None, 2, 12}};
+                               {Act::Broom, 6, 80}, {Act::Hat, 7, 60}, {Act::None, 0, 8}, {Act::None, 1, 6}, {Act::None, 2, 12}, {Act::None, 3, 10}};
 namespace {
-constexpr int wearCount = 8, treatCount = 3;
-constexpr const char* treatNames[treatCount] = {"Caramelo sorpresa", "Bengala de colores", "Mapa de un cromo"};
+constexpr int wearCount = 8, treatCount = 4;
+constexpr const char* treatNames[treatCount] = {"Caramelo sorpresa", "Bengala de colores", "Mapa de un cromo", "Cinco bayas brillantes"};
 // Escondites de Tito, con su pista. Están al lado de sitios que siempre se pueden pisar.
 struct Hide {
     Place place;
@@ -102,6 +105,12 @@ bool Game::guideGoal(V3& where) const {
         // Dentro del lugar hay que buscar.
         return false;
     }
+    if (g == 12)
+        return lead(Place::Courtyard, Kind::League, 0, where);
+    if (g == 13)
+        return lead(Place::Hall, Kind::Duel, 0, where);
+    if (g == 14)
+        return lead(Place::Courtyard, Kind::Trick, 0, where);
     if (world.place != Place::Courtyard)
         return lead(Place::Courtyard, Kind::Door, -1, where);
     float best = 1e9f;
@@ -116,7 +125,7 @@ bool Game::errand(V3& where) const {
     return save.guide >= 0 ? guideGoal(where) : sideGoal(save.follow, where);
 }
 string Game::guideText() const {
-    static const char* const names[] = {"El caldero viejo", "El carrito de Canela", "La lechuza del correo", "Un cromo escondido", "", "Plumas de lechuza"};
+    static const char* const names[] = {"El caldero viejo", "El carrito de Canela", "La lechuza del correo", "Un cromo escondido", "", "Plumas de lechuza", "El marcador de la liga", "La tarima de duelos", "La escuela de trucos"};
     const int g = save.guide;
     if (g < 0)
         return "";
@@ -156,7 +165,7 @@ void Game::openLetter() {
     if (letterWaiting()) {
         vector<int> pool;
         for (int i = 0; i < taskKinds; i++)
-            if (since(tasks[i].from))
+            if (since(tasks[i].from) && (TaskKind(i) != TaskKind::Pet || save.pet))
                 pool.push_back(i);
         Random dice{unsigned(today) * 2654435761u + 17};
         save.day = uint32_t(today);
@@ -446,6 +455,9 @@ void Game::buy(int slot) {
     else if (q.id == 1) {
         fireworks = 6;
         announce("¡Mira arriba!", "Canela aplaude cada una", 0xff9ad8, 3);
+    } else if (q.id == 3) {
+        save.snacks = std::min(99, save.snacks + 5);
+        announce("Cinco bayas brillantes", save.pet ? "Dáselas a tu mascota" : "Guárdalas para cuando tengas mascota", 0xffd1e4, 4);
     } else {
         save.guide = 9;
         announce("Mapa de un cromo", "Sigue la flecha lila hasta encontrarlo", lilac, 4);
@@ -465,6 +477,14 @@ bool Game::gossip(int who) {
         lines.push_back("Hoy ha venido Canela con el carrito. Nunca para dos días en el mismo sitio.");
     if (past(Stage::Shots))
         lines.push_back("Junto al estadio hay un aro dorado que brilla. Dicen que cronometra a quien se atreve.");
+    if (past(Stage::Match1) && who != Rayo)
+        lines.push_back("Han repintado el marcador del estadio. La liga está que arde, y no por el dragón.");
+    if (past(Stage::Shield))
+        lines.push_back("En el Gran Salón han puesto una tarima. Allí se baten en duelo, y se ríen aún más.");
+    if (save.pet)
+        lines.push_back("Las bayas del invernadero vuelven a crecer cada día. A tu mascota le brillan los ojos.");
+    if (past(Stage::Rest))
+        lines.push_back("¿Ya has decorado tu cuarto? El mío tiene una silla. Bueno, media.");
     if (lines.empty())
         return false;
     say({{who, lines[size_t(rng.pick(int(lines.size())))]}});
@@ -561,7 +581,11 @@ void Game::dailyThings(float t, const std::function<void(V3, float, Color)>& glo
                 m.pose = m.pose.moved({0, .55f, 0}).pitch(PI * .5f).scaled(.42f);
                 broomstick(m, broomTones[q.id]);
             } else
-                treat(m, q.id, t);
+                if (q.id == 3)
+                    for (int k = 0; k < 5; k++)
+                        m.ball(at(fwd(k * TAU / 5) * .14f, .16f + .12f * (k % 2)), {.1f, .1f, .1f}, 0xff4f8d, 7, 5, Luz);
+                else
+                    treat(m, q.id, t);
             m.pose = {};
             glow(at0 + Y * .4f, target >= 0 && target < int(world.spots.size()) && world.spots[size_t(target)].kind == Kind::Cart && world.spots[size_t(target)].id == i ? 1.3f : .6f, 0xffc070);
         }

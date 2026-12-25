@@ -310,6 +310,11 @@ void World::common() {
     m.ball({7.7f, 3.4f, 3}, {.2f, .3f, .3f}, gold, 8, 5, Oro);
     wall({7.6f, 1.7f}, {9, 4.3f}, 0, 3.2f, false);
     exitDoor(m, {0, 0, 7.95f}, PI, k.main, k.light);
+    m.pose = Pose{{-3.6f, 0, 7.95f}}.yaw(PI);
+    doorway(m, {}, 1.7f, 3.2f, 0x5744b8, spark);
+    m.label({0, 3.75f, .25f}, "TU CUARTO", .3f, 1.8f, 0xffe9a8);
+    m.pose = {};
+    spots.push_back({Kind::Door, {-3.6f, 0, 7.1f}, PI, 1.8f, int(Place::Room), {0, 0, 1.2f}, 0});
     m.pose = Pose{{5, 2.6f, 7.9f}}.yaw(PI);
     m.box({0, 0, .06f}, {2, 1.6f, .12f}, gold, Oro);
     m.box({0, 0, .1f}, {1.7f, 1.3f, .12f}, 0x3f7f9c);
@@ -413,6 +418,41 @@ void World::passage() {
     post({0, -17.8f}, .8f, 3, 4.2f);
     spots.push_back({Kind::Door, {0, 0, 19}, PI, 2.2f, int(Place::Lobby), {9.4f, 8, 9.5f}, PI * 1.5f});
 }
+// La habitación propia. Los muebles los dibuja el juego según lo que se haya elegido.
+void World::room_() {
+    inside = true;
+    lo = {-5, -4.5f};
+    hi = {5, 4.5f};
+    ceiling = 5;
+    const auto& k = houses[std::max(0, when.house)];
+    Mesh& m = scene.piece();
+    m.ground({0, 0, 0}, 10, 9, 0xa8744f, Madera);
+    room(m, lo, hi, 5.2f, blend(k.main, 0xb8acd8, .72f), blend(k.dark, 0x3a2a4c, .4f));
+    m.quad({-5, 5.2f, -4.5f}, {5, 5.2f, -4.5f}, {5, 5.2f, 4.5f}, {-5, 5.2f, 4.5f}, blend(k.dark, 0x2a1f55, .5f), Madera);
+    for (float z : {-2.2f, 2.2f})
+        m.box({0, 5, z}, {10, .4f, .35f}, darkWood, Madera);
+    window(m, {4.9f, 1.5f, -.2f}, PI * .5f, 1.6f, 2.4f, 0xbfd8ff);
+    glows.push_back({{4.6f, 2.8f, -.2f}, 1.6f, 0x9fc4ff});
+    // Estantería de trofeos.
+    m.box({-4.65f, 1.65f, .6f}, {.6f, 3.3f, .1f}, darkWood, Madera);
+    m.box({-4.94f, 1.65f, .6f}, {.08f, 3.3f, 2.5f}, wood, Madera);
+    for (float s : {-1.25f, 1.25f})
+        m.box({-4.65f, 1.65f, .6f + s}, {.6f, 3.3f, .1f}, darkWood, Madera);
+    for (float y : {.35f, 1.08f, 1.78f, 2.48f, 3.3f})
+        m.box({-4.65f, y, .6f}, {.6f, .1f, 2.6f}, wood, Madera);
+    wall({-5, -.7f}, {-4.3f, 1.9f}, 0, 3.4f, false);
+    wall({-4.7f, -4.5f}, {-2.6f, -.9f}, 0, 1.1f, false);
+    wall({2.6f, -4.5f}, {4.7f, -2}, 0, 1.6f, false);
+    post(decorPlaces[4].flat(), .45f, 0, 1.6f);
+    post(decorPlaces[5].flat(), .45f, 0, 1.6f);
+    exitDoor(m, {0, 0, 4.45f}, PI, k.main, k.light);
+    lamps = {{{0, 3.6f, 0}, 10, 0xffd08a, .9f}, {{4, 1.8f, 2.4f}, 7, 0xffb04a, .7f}};
+    constexpr float reaches[] = {1.95f, 1.2f, 2, 1.5f, 1.7f, 1.7f};
+    for (int i = 0; i < decorSlots; i++)
+        spots.push_back({Kind::Slot, decorPlaces[i], 0, reaches[i], i});
+    spots.push_back({Kind::Trophies, shelfPlace, 0, 1.7f, 0});
+    spots.push_back({Kind::Door, {0, 0, 3.7f}, PI, 1.7f, int(Place::Common), {-3.4f, 0, 5.8f}, 0});
+}
 void World::greenhouse() {
     inside = true;
     lo = {-10, -7};
@@ -458,6 +498,11 @@ void World::greenhouse() {
     for (int i = 0; i < 4; i++) {
         m.cylinder({-3.3f + i * 2.2f, .35f, -4.6f}, .55f, .7f, 0xb5653f, 10);
         post({-3.3f + i * 2.2f, -4.6f}, .6f, 0, 2);
+    }
+    for (int i = 0; i < berryCount; i++) {
+        m.cylinder(berryPlaces[i] + Y * .4f, .5f, .8f, 0x8a5fb0, 10);
+        post(berryPlaces[i].flat(), .55f, 0, 1.5f);
+        spots.push_back({Kind::Berry, berryPlaces[i], 0, 1.7f, i});
     }
     spots.push_back({Kind::Plants, {0, 0, -3.4f}, 0, 2, 0});
     spots.push_back({Kind::Person, {4.4f, 0, -2.4f}, PI * 1.2f, 2.4f, Pilar});
