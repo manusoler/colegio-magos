@@ -1,0 +1,42 @@
+# Con cada push prueba, compila y firma el APK (juego/tools/publicar.sh):
+#   - en main renueva la versión «ultima»;
+#   - con una etiqueta vX.Y.Z publica esa versión con su lista de cambios.
+name: Publicar APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+jobs:
+  apk:
+    runs-on: android
+    timeout-minutes: 45
+    steps:
+      - name: Obtener el código
+        # Por la red interna del servidor, con todo el historial y las etiquetas
+        # (hacen falta para la lista de cambios).
+        run: |
+          git init -q .
+          git remote add origin "http://ci:${{ github.token }}@forgejo:3000/${GITHUB_REPOSITORY}.git"
+          git fetch -q --tags origin '+refs/heads/*:refs/remotes/origin/*'
+          git checkout -q "$GITHUB_SHA"
+          git remote set-url origin "http://forgejo:3000/${GITHUB_REPOSITORY}.git"
+          git log -1 --oneline
+
+      - name: Probar, compilar y publicar
+        env:
+          TORREALBA_SERIE: "1"
+          TORREALBA_FIRMA_P12: ${{ secrets.TORREALBA_FIRMA_P12 }}
+          TORREALBA_FIRMA_CLAVE: ${{ secrets.TORREALBA_FIRMA_CLAVE }}
+          FORJA_API: http://forgejo:3000/api/v1
+          FORJA_TOKEN: ${{ github.token }}
+          ESPEJO_GITHUB_REPO: ${{ vars.ESPEJO_GITHUB_REPO }}
+          ESPEJO_GITHUB_TOKEN: ${{ secrets.ESPEJO_GITHUB_TOKEN }}
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/v*) juego/tools/publicar.sh "${GITHUB_REF#refs/tags/}" ;;
+            refs/heads/main) juego/tools/publicar.sh ultima ;;
+            *) juego/tools/publicar.sh ensayo ;;
+          esac
