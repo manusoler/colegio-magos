@@ -13,3 +13,5 @@
 1-5. Hecho: curso completo, encargos, retos y premios (1.0.0). Pendiente de probar en un móvil real.
 - `trama.cpp` es la historia, `encargos.cpp` los encargos y retos, `juegos.cpp` los minijuegos y `vuelo.cpp` la escoba, la barca y los partidos.
 - `medir` usa un dibujante por software que varía un 20 % entre tandas: comparar versiones siempre intercaladas.
+- Sombreadores: nunca indexar listas con una variable. Con `lamp[i]` el emulador de Android se cerraba de forma intermitente.
+- Imágenes del README: `guia.sh`. Publicación: `.forgejo/workflows/publicar.yml` y `publicar.sh`. Commit y push al cerrar cada iteración.

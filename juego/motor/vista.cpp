@@ -48,6 +48,11 @@ uniform vec4 lamp[4];
 uniform vec3 tone[4];
 uniform int lit;
 out vec4 outColor;
+vec3 glare(vec4 place,vec3 color,vec3 N) {
+    vec3 d=place.xyz-pos;
+    float k=max(0.,1.-dot(d,d)/(place.w*place.w));
+    return color*(k*k*(.32+.68*max(dot(N,normalize(d+vec3(0.,.001,0.))),0.)));
+}
 float grain(vec2 a) {
     vec3 p=fract(vec3(a.xyx)*vec3(.1031,.1030,.0973));
     p+=dot(p,p.yzx+33.33);
@@ -141,11 +146,8 @@ void main() {
             light=mix(light,vec3(.68,.62,.76)+shade*sunny*vec3(.48,.30,.16),smoothstep(0.,.55,dusk)*.92);
             light=mix(light,vec3(.36,.34,.62)+.14*sunny*shade,night);
         }
-        if(lit>0)for(int i=0;i<4;i++){
-            vec3 d=lamp[i].xyz-pos;
-            float k=max(0.,1.-dot(d,d)/(lamp[i].w*lamp[i].w));
-            light+=tone[i]*(k*k*(.32+.68*max(dot(N,normalize(d+vec3(0.,.001,0.))),0.)));
-        }
+        // Sin bucle: con índices variables el emulador de Android llega a leer fuera de la lista y se cierra.
+        if(lit>0)light+=glare(lamp[0],tone[0],N)+glare(lamp[1],tone[1],N)+glare(lamp[2],tone[2],N)+glare(lamp[3],tone[3],N);
         if(kind==2||kind==8||kind==12||kind==15){
             vec3 V=normalize(eye-pos);
             vec3 refl=reflect(-V,N);
